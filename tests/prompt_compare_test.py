@@ -55,6 +55,12 @@ async def main():
         check(r['html'] and r['rows'] > 0, 'Results card and export rows present')
         r = await pg.evaluate("""() => { showTab('models'); $('pcOn').click(); const off = S.conditions.length; $('pcOn').click(); window.__nOn = S.conditions.length; return { off, back: S.conditions.find(c => c.briefOn && c.role !== 'general')?.brief }; }""")
         check(r['off'] == 1 and r['back'] and r['back'].startswith('Find me the best'), 'Switching off removes the extra conditions; switching back on restores the typed prompt')
+        r = await pg.evaluate("""() => { S.conditions = S.conditions.filter(c => c.briefOn || c.role === 'general'); save(); renderConds(); const std = S.conditions.filter(c => !c.briefOn && c.role !== 'general');
+          return { n: std.length, label: std[0]?.label, keep: document.getElementById('condTable').innerText.includes('always kept'), first: briefAnalysis()[0]?.baseRole, rank: S.tasks.rankRuns }; }""")
+        check(r['n'] == 1 and r['label'] == 'Standard prompt' and r['keep'], 'A missing Standard prompt is put back automatically and cannot be deleted while it is the only one')
+        check(r['first'] == 'general', 'Headline comparison: prioritised prompt vs general recommendation prompt')
+        r = await pg.evaluate("() => { loadStudy3(); return { pairs: S.study.iterations, ranks: S.tasks.rankRuns, store: S.tasks.storeTrials, note: document.body.innerHTML.includes('Jeff’s brother') }; }")
+        check(r['pairs'] == 250 and r['ranks'] == 100 and r['store'] == 500 and not r['note'], f"Study 3 defaults: 250 pairs (both orders), 100 rankings, 500 storefront trials; no 'Jeff’s brother' note ({r})")
         check(not errs, 'No page errors' + ('' if not errs else ': ' + '; '.join(errs)))
         await b.close()
     print('RESULT:', 'PASS' if all(res) else 'FAIL'); sys.exit(0 if all(res) else 1)

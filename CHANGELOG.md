@@ -1,5 +1,13 @@
 # Changelog
 
+## v5.9 — 2 Dec 2026
+
+- **Standard prompt always kept.** Whenever a prioritised or general recommendation prompt is on, a Standard prompt condition (the plain conjoint question) is added back if missing, and it cannot be deleted while it is the only one. All three then appear in Results under the within-model comparison.
+- **Headline comparison is now prioritised prompt vs general recommendation prompt** (the comparisons with the standard prompt follow).
+- **Page 4 instruction:** "Tick the attributes this prompt should prioritise, then press Use this example (or write your own prompt above)."
+- **Ranking task (Observed Preference Program / Rotman bot) defaults to 100 rankings,** matching the paper (10 products, 100 identical prompts, mean ranks vs the conjoint's predicted order). The Study 2 preset also uses 100. The module note no longer says "built by Jeff's brother".
+- **New defaults** (new studies and the Study 3 preset; all editable): 250 conjoint pairs asked in both orders (500 questions) and 500 storefront trials. Every condition runs the same numbers.
+
 ## v5.8 — 2 Dec 2026
 
 - **Example prompt from the ticked attributes.** Ticking "Attributes it prioritises" fills an empty prompt box with an example built by a fixed template, e.g. Storage + Battery life → "Find me the best e-reader with good storage and good battery life." (a price attribute becomes "a good price"). A prompt you typed is never overwritten: the example shows below it with a "Use this example" button.

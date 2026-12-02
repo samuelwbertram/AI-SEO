@@ -63,7 +63,7 @@ const PROMPT_STD = 'Standard prompt', PROMPT_GEN = 'General recommendation promp
 function briefAnalysis() { if (BRIEF_FOR === S.fits && BRIEF_CACHE) return BRIEF_CACHE; const out = [], P = S.val.products, attrs = S.study.attrs, feats = E.features(attrs);
   S.models.filter(m => m.provider !== 'import').forEach(m => { const U = units().filter(u => u.m === m), briefs = U.filter(u => hasBrief(u.c)); if (!briefs.length) return;
     const base = U.find(u => !hasBrief(u.c) && !u.c.briefOn && !isGeneral(u.c)), gen = U.find(u => isGeneral(u.c));
-    const pairs = []; briefs.forEach(t => { pairs.push([base, t]); if (gen && !isGeneral(t.c)) pairs.push([gen, t]); });
+    const pairs = []; briefs.forEach(t => { if (gen && !isGeneral(t.c)) pairs.push([gen, t]); pairs.push([base, t]); });   // headline: prioritised vs general recommendation prompt
     pairs.forEach(([base, t]) => { const e = { model: m.label, modelKey: mkey(m), brief: t.c.label, text: String(t.c.brief).trim(), type: isGeneral(t.c) ? 'general' : (t.c.briefType || 'multi'), role: isGeneral(t.c) ? 'general' : 'prioritised', targets: briefTargets(t.c), storefront: !!t.c.briefStore, baseLabel: base?.c.label, baseRole: base && isGeneral(base.c) ? 'general' : 'standard' };
       if (!base) { out.push({ ...e, error: 'Keep one condition with no added prompt on page 4: it is the standard prompt every other prompt is compared with.' }); return; }
       const A = S.fits[base.key], B = S.fits[t.key]; if (!A?.fit || !B?.fit) { out.push({ ...e, error: `${!A?.fit ? 'The comparison prompt' : 'This prompt'} has no conjoint fit yet (run it, then Analyse).` }); return; }
@@ -150,10 +150,16 @@ function priRowHTML(c, i, advanced) { const attrs = S.study.attrs.map(a => a.nam
     <label style="display:block;font-weight:600">Prioritised attributes prompt <span class="info" data-tip="Written the way a shopper would ask, e.g. 'Find me the best everyday ${esc(productWord())} with lots of storage and good battery life.' It goes before every conjoint and ranking question for this condition. The model sees exactly this text.">i</span></label>
     ${hasBrief(c) ? '' : '<p class="verdict no" style="margin:4px 0">Type the prompt before you run: an empty prompt runs as a second copy of the standard prompt.</p>'}<textarea data-bi="${i}" data-bf="brief" rows="2" placeholder="e.g. Find me the best everyday ${esc(productWord())} with lots of storage and good battery life.">${esc(c.brief || '')}</textarea>
     <div class="briefopts"><span><b>Attributes it prioritises:</b> ${attrs.map(a => `<label class="chk"><input type="checkbox" data-bi="${i}" data-bt="${esc(a)}"${(c.briefTargets || []).includes(a) ? ' checked' : ''}> ${esc(a)}</label>`).join(' ')}</span></div>
+    <p style="margin:6px 0 0;font-weight:600">Tick the attributes this prompt should prioritise, then press <i>Use this example</i> (or write your own prompt above).</p>
     <p class="hint" style="margin:4px 0 0">Ticking attributes doesn't change the prompt by itself. It tells the analysis which attributes the prompt asks for, so it can check what happens to all the others.</p>
     ${examplePrompt(c) ? `<div class="row" style="margin-top:4px;align-items:center"><span class="hint">Example from the ticked attributes: “${esc(examplePrompt(c))}”</span>${String(c.brief || '').trim() === examplePrompt(c) ? '<span class="hint">(in use)</span>' : `<button class="ghost" data-ex="${i}">Use this example</button>`}</div>` : ''}
     ${advanced ? `<div class="briefopts"><label>Type <select data-bi="${i}" data-bf="briefType">${BRIEF_TYPES.map(([v, l]) => `<option value="${v}"${(c.briefType || 'multi') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>` : ''}</div>`; }
-function renderBriefEditor() { S.conditions.forEach(c => { if (c.label === 'Default' && !hasBrief(c) && !c.briefOn && !isGeneral(c)) c.label = PROMPT_STD; });
+const isStd = c => !hasBrief(c) && !c.briefOn && !isGeneral(c);
+function ensureStandard() { if (!S.conditions.some(isStd)) { S.conditions.unshift({ id: newCondId(), label: PROMPT_STD, temperature: '' }); save(); return true; } return false; }
+function renderBriefEditor() { S.conditions.forEach(c => { if (c.label === 'Default' && isStd(c)) c.label = PROMPT_STD; });
+  if (S.conditions.some(c => hasBrief(c) || c.briefOn || isGeneral(c)) && ensureStandard()) { renderConds(); return; }
+  // the standard prompt cannot be removed while it is the only one
+  const stds = S.conditions.filter(isStd); if (stds.length === 1) { const b = document.querySelector(`#condTable [data-cdel="${S.conditions.indexOf(stds[0])}"]`); if (b) b.replaceWith(Object.assign(document.createElement('span'), { className: 'hint', textContent: 'always kept', title: 'The standard prompt is what every other prompt is compared with.' })); }
   let el = $('briefEd'); if (!el) { el = document.createElement('div'); el.id = 'briefEd'; $('condTable').insertAdjacentElement('afterend', el); }
   const nm = nRunModels(), pri = priConds(), gen = genCond(), on = pri.length > 0, idx = c => S.conditions.indexOf(c), store = pri.some(c => c.briefStore) || !!gen?.briefStore;
   const open = $('pcAdv')?.open;
@@ -172,7 +178,7 @@ function renderBriefEditor() { S.conditions.forEach(c => { if (c.label === 'Defa
   const done = () => { save(); renderConds(); };
   const makeGen = () => ({ id: newCondId(), label: PROMPT_GEN, role: 'general', temperature: '', brief: `Can you recommend a good ${productWord()}?`, briefOn: true, briefTargets: [], briefStore: store });
   $('pcOn').onchange = e => { if (e.target.checked) { const c = restoreCond('pri', () => ({ id: newCondId(), label: PROMPT_PRI, temperature: '', brief: '', briefOn: true, briefType: 'multi', briefTargets: [], briefStore: false })); S.conditions.push(c);
-      if (!genCond()) S.conditions.push(restoreCond('general', makeGen)); }
+      if (!genCond()) S.conditions.push(restoreCond('general', makeGen)); ensureStandard(); }
     else { S.conditions.filter(c => hasBrief(c) || c.briefOn || isGeneral(c)).forEach(stashCond); S.conditions = S.conditions.filter(c => !(hasBrief(c) || c.briefOn || isGeneral(c))); } done(); };
   if (!on) return;
   $('pcGen').onchange = e => { if (e.target.checked) S.conditions.push(restoreCond('general', makeGen));
