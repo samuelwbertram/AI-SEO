@@ -22,7 +22,7 @@ s = s.replace('LLM Conjoint Lab v3 app', 'LLM Conjoint Lab v5 app')
 from datetime import datetime
 from zoneinfo import ZoneInfo
 BUILD = datetime.now(ZoneInfo('Australia/Melbourne')).strftime('%d %b %Y %H:%M')   # shown in the header, so you can tell you have the newest version
-s = rep(s, '<span class="sub">v3 · build a study', f'<span class="sub">v5.7 (updated {BUILD} Melbourne time) · build a study')
+s = rep(s, '<span class="sub">v3 · build a study', f'<span class="sub">v5.8 (updated {BUILD} Melbourne time) · build a study')
 s = re.sub(r'<title>[^<]*</title>', '<title>LLM Conjoint Lab v5</title>', s, count=1)
 
 # ---------------------------------------------------------------- engine: linked attributes in the conjoint wording
@@ -257,5 +257,6 @@ s = rep(s, "XLSX.write(wb, { bookType: 'xlsx', type: 'array' })", "XLSX.write(wb
 s = rep(s, "renderPresets(); syncAll(); verifyInit();", "if (S.settings.assistModel === 'openai/gpt-4o-mini') S.settings.assistModel = 'claude-opus-5-5'; S.val.products.forEach(p => { if (p.source) p.source = ''; }); renderPresets(); syncAll(); initHelperSelect(); initV54(); initV54b(); initExportBundles(); verifyInit();")
 
 s = rep(s, 'Pick a format and the parts you want. Excel puts each part on its own sheet.', 'Pick a format and the bundles you want (Jeff\'s analysis and Summary are ticked by default; open Pick individual parts for single tables). Excel puts each part on its own sheet.')
+s = rep(s, "models: [], conditions: [{ id: 'c1', label: 'Default', temperature: '' }],", "models: [], conditions: [{ id: 'c1', label: 'Standard prompt', temperature: '' }],")
 out_path.write_text(s, encoding='utf-8')
 print('written', out_path, len(s))

@@ -29,15 +29,20 @@ async def main():
           Object.assign(S.settings, { runSize: 'pilot', pilotPairs: 400, pilotRanks: 10, pilotTrials: 40, validationTrials: 4, spendCap: 0 });
           S.conditions = [{ id: 'c1', label: 'Default', temperature: '' }]; save(); syncAll(); showTab('models');
           const off = document.getElementById('briefEd').innerText; $('pcOn').click(); const n1 = S.conditions.length;
-          return { off, n1, warn: document.getElementById('briefEd').innerText.includes('Type the prompt before you run'), cond: document.querySelector('#addCond + .addsRuns')?.innerText, model: document.querySelector('#addModelBtn + .addsRuns')?.innerText }; }""")
+          return { off, n1, std: S.conditions[0].label, warn: document.getElementById('briefEd').innerText.includes('Type the prompt before you run'), cond: document.querySelector('#addCond + .addsRuns')?.innerText, model: document.querySelector('#addModelBtn + .addsRuns')?.innerText }; }""")
         print(r)
-        check('Adds another 2 runs' in r['off'], 'Switch shows "(Adds another 2 runs · … questions)" for 2 models')
-        check(r['n1'] == 2 and r['warn'], 'Switching on adds one prioritised prompt condition, with a warning until the prompt is typed')
-        check(r['cond'] and 'Adds another 2 runs' in r['cond'] and r['model'] and 'Adds another 2 runs' in r['model'], 'Add condition / Add model buttons say how many runs they add')
-        r = await pg.evaluate("""() => { const c = S.conditions[1]; c.brief = 'Find me the best everyday e-reader with lots of storage and good battery life.'; c.briefTargets = ['Storage', 'Battery life']; save(); renderConds();
-          const genLbl = document.getElementById('briefEd').innerText.includes('Also run a general recommendation prompt (Adds another 2 runs'); $('pcGen').click();
-          return { genLbl, n: S.conditions.length, gen: S.conditions.find(c => c.role === 'general')?.brief }; }""")
-        check(r['genLbl'] and r['n'] == 3 and r['gen'] == 'Can you recommend a good e-reader?', f"General recommendation prompt is optional, labelled, and adds a third condition (“{r['gen']}”)")
+        check('Adds another 4 runs' in r['off'], 'Switch shows "(Adds another 4 runs · … questions)": prioritised + general prompt on 2 models')
+        check(r['n1'] == 3 and r['warn'] and r['std'] == 'Standard prompt', 'Switching on adds the prioritised and the general recommendation prompt; "Default" is now "Standard prompt"; warning until the prompt is typed')
+        check(r['cond'] and 'Adds another 2 runs' in r['cond'] and r['model'] and 'Adds another 3 runs' in r['model'], 'Add condition / Add model buttons say how many runs they add')
+        r = await pg.evaluate("""() => { document.querySelector('[data-bt="Storage"]').click(); document.querySelector('[data-bt="Battery life"]').click(); const ex = S.conditions[1].brief;
+          $('pcGen').click(); const offN = S.conditions.length, lbl = document.getElementById('briefEd').innerText.includes('Include a general recommendation prompt (Adds another 2 runs'); $('pcGen').click();
+          return { ex, offN, lbl, n: S.conditions.length, gen: S.conditions.find(c => c.role === 'general')?.brief }; }""")
+        print(r)
+        check(r['ex'] == 'Find me the best e-reader with good storage and good battery life.', f"Ticking attributes fills an example prompt (“{r['ex']}”)")
+        check(r['offN'] == 2 and r['lbl'] and r['n'] == 3 and r['gen'] == 'Can you recommend a good e-reader?', f"General recommendation prompt is on by default, can be unticked, and says what it adds (“{r['gen']}”)")
+        await pg.evaluate("""() => { S.conditions[1].brief = 'Find me the best everyday e-reader with lots of storage and good battery life.'; save(); renderConds(); }""")
+        ex2 = await pg.evaluate("() => document.getElementById('briefEd').innerText.includes('Use this example')")
+        check(ex2, 'A typed prompt is kept; the example shows with a "Use this example" button')
         await pg.locator('#briefEd').screenshot(path='/tmp/page4_prompt.png')
         await pg.evaluate("async () => { showTab('run'); await runValidation(); $('startAll').click(); await new Promise(r => setTimeout(r, 300)); while (run.active) await new Promise(r => setTimeout(r, 300)); $('analyseAll').click(); showTab('results'); renderResults(); }")
         r = await pg.evaluate("""() => { const BA = briefAnalysis(); return { n: BA.length, errs: BA.filter(b => b.error).map(b => b.error), pairs: BA.map(b => b.model + ': ' + b.brief + ' vs ' + b.baseLabel),
@@ -48,7 +53,7 @@ async def main():
         check(r['attrs'] == r['nAttrs'], f"Comparison covers every attribute ({r['attrs']} of {r['nAttrs']})")
         check(r['vsGen'] and next(x for x in r['vsGen']['imp'] if x['attr'] == 'Storage')['change'] > 5, 'Prioritised prompt raises storage importance vs the general recommendation prompt (simulation)')
         check(r['html'] and r['rows'] > 0, 'Results card and export rows present')
-        r = await pg.evaluate("""() => { showTab('models'); $('pcOn').click(); const off = S.conditions.length; $('pcOn').click(); return { off, back: S.conditions.find(c => c.briefOn && c.role !== 'general')?.brief }; }""")
+        r = await pg.evaluate("""() => { showTab('models'); $('pcOn').click(); const off = S.conditions.length; $('pcOn').click(); window.__nOn = S.conditions.length; return { off, back: S.conditions.find(c => c.briefOn && c.role !== 'general')?.brief }; }""")
         check(r['off'] == 1 and r['back'] and r['back'].startswith('Find me the best'), 'Switching off removes the extra conditions; switching back on restores the typed prompt')
         check(not errs, 'No page errors' + ('' if not errs else ': ' + '; '.join(errs)))
         await b.close()

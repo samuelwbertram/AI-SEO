@@ -1,5 +1,11 @@
 # Changelog
 
+## v5.8 — 2 Dec 2026
+
+- **Example prompt from the ticked attributes.** Ticking "Attributes it prioritises" fills an empty prompt box with an example built by a fixed template, e.g. Storage + Battery life → "Find me the best e-reader with good storage and good battery life." (a price attribute becomes "a good price"). A prompt you typed is never overwritten: the example shows below it with a "Use this example" button.
+- **General recommendation prompt included by default.** Switching on the prioritised attributes prompt now adds the general recommendation prompt too, so the switch says "(Adds another 2 runs per model…)". Untick "Include a general recommendation prompt" to save those runs.
+- **"Default" condition is now "Standard prompt"** everywhere, including saved projects.
+
 ## v5.7 — 2 Dec 2026
 
 - **Shopper briefs are now "Prioritised attributes prompt vs standard prompt"** (page 4), simple by default. One switch adds one prioritised attributes prompt (e.g. "Find me the best everyday e-reader with lots of storage and good battery life."), run on every model the same number of times, on the same conjoint pairs, as the standard prompt (the plain conjoint question with nothing added). "Attributes it prioritises" is labelled as analysis-only: ticking never changes the prompt. Results compare the relative importance of every attribute under the two prompts, so you can see how far the asked-for attributes rise and whether the others get pushed down (plus the weight z-tests, the proportional-or-reshuffled test and the prediction check, as before).

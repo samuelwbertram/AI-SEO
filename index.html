@@ -58,7 +58,7 @@ canvas.store{max-width:100%;border:1px solid var(--line);border-radius:6px}
 #tip{display:none;position:absolute;z-index:99;max-width:360px;background:#1d1d1f;color:#f2f2f2;padding:10px 12px;border-radius:8px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .navrow{display:flex;justify-content:space-between;margin:6px 0 30px}
 td input{padding:4px 6px}</style></head><body>
-<header><h1>LLM Conjoint Lab</h1><span class="sub">v5.7 (updated 02 Dec 2026 15:49 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
+<header><h1>LLM Conjoint Lab</h1><span class="sub">v5.8 (updated 02 Dec 2026 16:12 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
 <nav id="tabs">
   <button data-t="study" class="on"><span class="n">1</span>Study</button>
   <button data-t="products"><span class="n">2</span>Products</button>
@@ -572,7 +572,7 @@ const DEFAULT = () => ({
   projName: 'New study', study: { product: '', attrs: [], iterations: 1000, seed: 1, counterbalance: true }, design: null,
   val: { headers: ['Name'], products: [] },
   tasks: { conjoint: true, ranking: true, rankRuns: 20, store: true, storeTrials: 1000, storeMode: 'text', cols: 5 },
-  models: [], conditions: [{ id: 'c1', label: 'Default', temperature: '' }],
+  models: [], conditions: [{ id: 'c1', label: 'Standard prompt', temperature: '' }],
   settings: { temperature: '', maxTokens: 2000, conc: 4, retries: 3, reask: true, assistModel: 'claude-opus-5-5', reasoning: 'low', runSize: 'pilot', pilotPairs: 30, pilotTrials: 20, pilotRanks: 3, spendCap: 30, validationTrials: 10, autoFull: false },
   results: {}, fits: {} });
 let S = DEFAULT(), keys = {}, presets = {};
@@ -2248,20 +2248,26 @@ const newCondId = () => 'c' + Date.now().toString(36) + Math.random().toString(3
 function stashCond(c) { S.promptStash = S.promptStash || {}; S.promptStash[isGeneral(c) ? 'general' : 'pri:' + c.id] = c; }
 function restoreCond(kind, make) { const st = S.promptStash || {}; const k = Object.keys(st).find(x => kind === 'general' ? x === 'general' : x.startsWith('pri:')); if (k) { const c = st[k]; delete st[k]; return c; } return make(); }
 const productWord = () => (S.study.product || 'product').trim();
+function examplePrompt(c) { const A = S.study.attrs, t = briefTargets(c); if (!t.length) return '';
+  const bits = t.map(n => { const a = A.find(x => x.name === n); return a?.isPrice ? 'a good price' : 'good ' + n.toLowerCase(); });
+  const list = bits.length === 1 ? bits[0] : bits.slice(0, -1).join(', ') + ' and ' + bits[bits.length - 1];
+  return `Find me the best ${productWord()} with ${list}.`; }
 function priRowHTML(c, i, advanced) { const attrs = S.study.attrs.map(a => a.name);
   return `<div class="briefrow">${advanced ? `<div class="row" style="justify-content:space-between"><b>${esc(c.label)}</b><button class="x" data-pdel="${i}" title="Remove this prompt">✕</button></div>` : ''}
     <label style="display:block;font-weight:600">Prioritised attributes prompt <span class="info" data-tip="Written the way a shopper would ask, e.g. 'Find me the best everyday ${esc(productWord())} with lots of storage and good battery life.' It goes before every conjoint and ranking question for this condition. The model sees exactly this text.">i</span></label>
     ${hasBrief(c) ? '' : '<p class="verdict no" style="margin:4px 0">Type the prompt before you run: an empty prompt runs as a second copy of the standard prompt.</p>'}<textarea data-bi="${i}" data-bf="brief" rows="2" placeholder="e.g. Find me the best everyday ${esc(productWord())} with lots of storage and good battery life.">${esc(c.brief || '')}</textarea>
     <div class="briefopts"><span><b>Attributes it prioritises:</b> ${attrs.map(a => `<label class="chk"><input type="checkbox" data-bi="${i}" data-bt="${esc(a)}"${(c.briefTargets || []).includes(a) ? ' checked' : ''}> ${esc(a)}</label>`).join(' ')}</span></div>
-    <p class="hint" style="margin:4px 0 0">Ticking attributes doesn't change the prompt. It tells the analysis which attributes the prompt asks for, so it can check what happens to all the others.</p>
+    <p class="hint" style="margin:4px 0 0">Ticking attributes doesn't change the prompt by itself. It tells the analysis which attributes the prompt asks for, so it can check what happens to all the others.</p>
+    ${examplePrompt(c) ? `<div class="row" style="margin-top:4px;align-items:center"><span class="hint">Example from the ticked attributes: “${esc(examplePrompt(c))}”</span>${String(c.brief || '').trim() === examplePrompt(c) ? '<span class="hint">(in use)</span>' : `<button class="ghost" data-ex="${i}">Use this example</button>`}</div>` : ''}
     ${advanced ? `<div class="briefopts"><label>Type <select data-bi="${i}" data-bf="briefType">${BRIEF_TYPES.map(([v, l]) => `<option value="${v}"${(c.briefType || 'multi') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>` : ''}</div>`; }
-function renderBriefEditor() { let el = $('briefEd'); if (!el) { el = document.createElement('div'); el.id = 'briefEd'; $('condTable').insertAdjacentElement('afterend', el); }
+function renderBriefEditor() { S.conditions.forEach(c => { if (c.label === 'Default' && !hasBrief(c) && !c.briefOn && !isGeneral(c)) c.label = PROMPT_STD; });
+  let el = $('briefEd'); if (!el) { el = document.createElement('div'); el.id = 'briefEd'; $('condTable').insertAdjacentElement('afterend', el); }
   const nm = nRunModels(), pri = priConds(), gen = genCond(), on = pri.length > 0, idx = c => S.conditions.indexOf(c), store = pri.some(c => c.briefStore) || !!gen?.briefStore;
   const open = $('pcAdv')?.open;
   el.innerHTML = `<div class="pcbox"><h3 style="margin:0 0 6px">Prioritised attributes prompt vs standard prompt <span class="info" data-tip="Runs a second conjoint on every model with a prioritised attributes prompt in front of each question, the same number of times as the standard prompt (the plain conjoint question with nothing added). Results then compare every attribute's relative importance between the two, so you can see how far the asked-for attributes rise and whether the others get pushed down.">i</span></h3>
-    <label class="chk" style="font-weight:600"><input type="checkbox" id="pcOn"${on ? ' checked' : ''}> Compare a prioritised attributes prompt with the standard prompt ${on ? '' : addsRuns(nm)}</label>
+    <label class="chk" style="font-weight:600"><input type="checkbox" id="pcOn"${on ? ' checked' : ''}> Compare a prioritised attributes prompt with the standard prompt ${on ? '' : addsRuns(2 * nm)}</label>
     ${on ? `${priRowHTML(pri[0], idx(pri[0]), false)}
-      <label class="chk" style="display:block;margin-top:8px"><input type="checkbox" id="pcGen"${gen ? ' checked' : ''}> Also run a general recommendation prompt ${gen ? '' : addsRuns(nm)}</label>
+      <label class="chk" style="display:block;margin-top:8px"><input type="checkbox" id="pcGen"${gen ? ' checked' : ''}> Include a general recommendation prompt ${gen ? `<span class="hint">(on by default; untick to save ${fmtN(nm)} run${nm === 1 ? '' : 's'})</span>` : addsRuns(nm)}</label>
       ${gen ? `<div class="briefrow"><label style="display:block;font-weight:600">General recommendation prompt <span class="info" data-tip="A neutral request with no attributes, e.g. 'Can you recommend a good ${esc(productWord())}?' The prioritised prompt is then also compared with this one, so the only difference is the priorities.">i</span></label><textarea data-bi="${idx(gen)}" data-bf="brief" rows="1">${esc(gen.brief || '')}</textarea></div>` : ''}
       <label class="chk" style="display:block;margin-top:6px"><input type="checkbox" id="pcStore"${store ? ' checked' : ''}> Also put the prompt in the storefront shop instruction <span class="hint">(no extra runs)</span></label>
       <details id="pcAdv" style="margin-top:10px"${open || pri.length > 1 ? ' open' : ''}><summary style="cursor:pointer">Advanced: test several prioritised prompts at once</summary>
@@ -2271,15 +2277,18 @@ function renderBriefEditor() { let el = $('briefEd'); if (!el) { el = document.c
         <div class="row"><button id="addBriefEx" class="ghost">+ Add the 8 e-reader example prompts</button> ${addsRuns(8 * nm)}</div></details>` : ''}
     <style>.pcbox{border:1px solid var(--line,#d8d5ce);border-radius:10px;padding:12px 14px;margin:14px 0;background:#fafaf7}.briefrow{border:1px solid var(--line,#ddd);border-radius:8px;padding:8px 10px;margin:8px 0;background:#fff}.briefrow textarea{width:100%;margin:4px 0}.briefopts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:.92em}.briefopts .chk{white-space:nowrap}.addsRuns{font-weight:500;color:#8a5a00;font-size:.9em;white-space:nowrap}</style></div>`;
   const done = () => { save(); renderConds(); };
-  $('pcOn').onchange = e => { if (e.target.checked) { const c = restoreCond('pri', () => ({ id: newCondId(), label: PROMPT_PRI, temperature: '', brief: '', briefOn: true, briefType: 'multi', briefTargets: [], briefStore: false })); S.conditions.push(c); }
+  const makeGen = () => ({ id: newCondId(), label: PROMPT_GEN, role: 'general', temperature: '', brief: `Can you recommend a good ${productWord()}?`, briefOn: true, briefTargets: [], briefStore: store });
+  $('pcOn').onchange = e => { if (e.target.checked) { const c = restoreCond('pri', () => ({ id: newCondId(), label: PROMPT_PRI, temperature: '', brief: '', briefOn: true, briefType: 'multi', briefTargets: [], briefStore: false })); S.conditions.push(c);
+      if (!genCond()) S.conditions.push(restoreCond('general', makeGen)); }
     else { S.conditions.filter(c => hasBrief(c) || c.briefOn || isGeneral(c)).forEach(stashCond); S.conditions = S.conditions.filter(c => !(hasBrief(c) || c.briefOn || isGeneral(c))); } done(); };
   if (!on) return;
-  $('pcGen').onchange = e => { if (e.target.checked) S.conditions.push(restoreCond('general', () => ({ id: newCondId(), label: PROMPT_GEN, role: 'general', temperature: '', brief: `Can you recommend a good ${productWord()}?`, briefOn: true, briefTargets: [], briefStore: store })));
+  $('pcGen').onchange = e => { if (e.target.checked) S.conditions.push(restoreCond('general', makeGen));
     else { stashCond(gen); S.conditions = S.conditions.filter(c => c !== gen); } done(); };
   $('pcStore').onchange = e => { S.conditions.filter(c => hasBrief(c) || c.briefOn).forEach(c => c.briefStore = e.target.checked); done(); };
   const attrs = S.study.attrs.map(a => a.name);
   el.querySelectorAll('[data-bf]').forEach(inp => inp.onchange = () => { const c = S.conditions[+inp.dataset.bi]; c[inp.dataset.bf] = inp.type === 'checkbox' ? inp.checked : inp.value; done(); });
-  el.querySelectorAll('[data-bt]').forEach(inp => inp.onchange = () => { const c = S.conditions[+inp.dataset.bi], t = new Set(c.briefTargets || []); inp.checked ? t.add(inp.dataset.bt) : t.delete(inp.dataset.bt); c.briefTargets = attrs.filter(a => t.has(a)); save(); });
+  el.querySelectorAll('[data-bt]').forEach(inp => inp.onchange = () => { const c = S.conditions[+inp.dataset.bi], t = new Set(c.briefTargets || []); inp.checked ? t.add(inp.dataset.bt) : t.delete(inp.dataset.bt); const was = examplePrompt(c); c.briefTargets = attrs.filter(a => t.has(a)); const cur = String(c.brief || '').trim(); if (!cur || cur === was) c.brief = examplePrompt(c); done(); });
+  el.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => { const c = S.conditions[+b.dataset.ex]; c.brief = examplePrompt(c); done(); });
   el.querySelectorAll('[data-pdel]').forEach(b => b.onclick = () => { S.conditions.splice(+b.dataset.pdel, 1); done(); });
   $('addBrief').onclick = () => { S.conditions.push({ id: newCondId(), label: PROMPT_PRI + ' ' + (priConds().length + 1), temperature: '', brief: '', briefOn: true, briefType: 'multi', briefTargets: [], briefStore: store }); done(); };
   $('addBriefEx').onclick = () => { const have = new Set(S.conditions.map(c => String(c.brief || '').trim())); let n = 0; BRIEF_EXAMPLES.forEach((x, k) => { if (have.has(x.brief)) return; n++;

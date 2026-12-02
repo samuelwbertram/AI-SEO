@@ -46,7 +46,7 @@ async def main():
             rankBrief: of('Prioritised: storage and battery', 'ranking').filter(x => x.prompt.startsWith(B)).length,
             storeBrief: of('Prioritised: storage and battery', 'store').filter(x => x.st !== 'validation' && x.prompt.startsWith(B)).length,
             pinkStore: of('Prioritised: pink', 'store').filter(x => x.st !== 'validation' && x.prompt.includes('pink')).length,
-            baseClean: of('Default', 'conjoint').every(x => !x.prompt.includes('e-reader with lots of storage')), targets: of('Prioritised: storage and battery', 'conjoint')[0]?.targets }; }""")
+            baseClean: of('Standard prompt', 'conjoint').every(x => !x.prompt.includes('e-reader with lots of storage')), targets: of('Prioritised: storage and battery', 'conjoint')[0]?.targets }; }""")
         print(seen)
         check(seen['valN'] > 0 and seen['valBrief'] == 0, 'Validation check never includes the brief')
         check(seen['conjN'] > 0 and seen['conjBrief'] == seen['conjN'], 'Every conjoint prompt under the brief starts with the brief')
