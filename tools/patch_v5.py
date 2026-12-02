@@ -22,7 +22,7 @@ s = s.replace('LLM Conjoint Lab v3 app', 'LLM Conjoint Lab v5 app')
 from datetime import datetime
 from zoneinfo import ZoneInfo
 BUILD = datetime.now(ZoneInfo('Australia/Melbourne')).strftime('%d %b %Y %H:%M')   # shown in the header, so you can tell you have the newest version
-s = rep(s, '<span class="sub">v3 · build a study', f'<span class="sub">v5.6 (updated {BUILD} Melbourne time) · build a study')
+s = rep(s, '<span class="sub">v3 · build a study', f'<span class="sub">v5.7 (updated {BUILD} Melbourne time) · build a study')
 s = re.sub(r'<title>[^<]*</title>', '<title>LLM Conjoint Lab v5</title>', s, count=1)
 
 # ---------------------------------------------------------------- engine: linked attributes in the conjoint wording
@@ -172,7 +172,7 @@ guide_code += "\n" + (Path(__file__).parent / 'v54_more.js').read_text(encoding=
 guide_code += "\n" + (Path(__file__).parent / 'helper.js').read_text(encoding='utf-8')  # v5.4: helper model dropdown
 guide_code += "\n" + (Path(__file__).parent / 'summary.js').read_text(encoding='utf-8')  # v5.4: plain-English results summary
 guide_code += "\n" + (Path(__file__).parent / 'poscontrol.js').read_text(encoding='utf-8')  # v5.5: position-controlled storefront test
-guide_code += "\n" + (Path(__file__).parent / 'brief.js').read_text(encoding='utf-8')  # v5.5: shopper brief module
+guide_code += "\n" + (Path(__file__).parent / 'brief.js').read_text(encoding='utf-8')  # v5.5: shopper brief module (v5.7: Prioritised attributes prompt vs standard prompt)
 guide_code += "\n" + (Path(__file__).parent / 'export_bundles.js').read_text(encoding='utf-8')  # v5.6: export page in six bundles
 marker = "(async () => { await IDB.open();"
 s = rep(s, marker, new_code + "\n" + guide_code + "\n" + marker)

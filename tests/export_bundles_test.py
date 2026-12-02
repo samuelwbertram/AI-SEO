@@ -31,8 +31,8 @@ async def main():
         await pg.goto(HTML); await pg.wait_for_timeout(1200); await pg.evaluate("() => tourEnd()")
         await pg.evaluate("""() => { S.models = []; loadStudy3(); S.models = []; addModel('sim', 'sim-11', 'Simulated A');
           Object.assign(S.settings, { runSize: 'pilot', pilotPairs: 300, pilotRanks: 8, pilotTrials: 40, validationTrials: 4, spendCap: 0 });
-          S.conditions = [{ id: 'c1', label: 'Default', temperature: '' }]; save(); syncAll(); showTab('models'); document.getElementById('addBriefEx').click();
-          S.conditions = [S.conditions[0], S.conditions.find(c => c.label === 'Brief: storage and battery')]; save(); renderConds(); showTab('data'); }""")
+          S.conditions = [{ id: 'c1', label: 'Default', temperature: '' }]; save(); syncAll(); showTab('models'); document.getElementById('pcOn').click(); document.getElementById('addBriefEx').click();
+          S.conditions = [S.conditions[0], S.conditions.find(c => c.label === 'Prioritised: storage and battery')]; save(); renderConds(); showTab('data'); }""")
         s = await pg.evaluate(STATE)
         ids = [x['id'] for x in s['bundles']]
         check(ids == ['jeff', 'sum', 'raw'], f'Before a run only Jeff\'s analysis, Summary and Raw data show {ids}')
@@ -43,7 +43,7 @@ async def main():
         check(ids == ['jeff', 'sum', 'compare', 'position', 'briefs', 'raw'], f'After a run with a brief all six bundles show {ids}')
         check([x['on'] for x in s['bundles']] == [True, True, False, False, False, False], 'New bundles appear unticked')
         s = await pg.evaluate("() => { const c = document.querySelector('[data-bundle=briefs]'); c.click(); return (" + STATE + ")(); }")
-        check(all(k in s['ticked'] for k in ['briefsum', 'briefs', 'briefw']), 'Ticking Shopper briefs ticks its three parts')
+        check(all(k in s['ticked'] for k in ['briefsum', 'briefs', 'briefw']), 'Ticking the prioritised prompt bundle ticks its three parts')
         s = await pg.evaluate("() => { document.querySelector('[data-part=briefw]').click(); return (" + STATE + ")(); }")
         br = next(x for x in s['bundles'] if x['id'] == 'briefs')
         check(br['part'] and not br['on'], 'Unticking one part leaves the bundle part-ticked')

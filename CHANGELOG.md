@@ -1,5 +1,14 @@
 # Changelog
 
+## v5.7 — 2 Dec 2026
+
+- **Shopper briefs are now "Prioritised attributes prompt vs standard prompt"** (page 4), simple by default. One switch adds one prioritised attributes prompt (e.g. "Find me the best everyday e-reader with lots of storage and good battery life."), run on every model the same number of times, on the same conjoint pairs, as the standard prompt (the plain conjoint question with nothing added). "Attributes it prioritises" is labelled as analysis-only: ticking never changes the prompt. Results compare the relative importance of every attribute under the two prompts, so you can see how far the asked-for attributes rise and whether the others get pushed down (plus the weight z-tests, the proportional-or-reshuffled test and the prediction check, as before).
+- **Optional general recommendation prompt** (e.g. "Can you recommend a good e-reader?"): adds a third condition. The prioritised prompt is then compared with the standard prompt and with the general recommendation prompt, and the general one with the standard prompt.
+- **Several prioritised prompts at once** moved to a folded "Advanced" section, with the 8 example prompts (renamed "Prioritised: …") and the Type setting.
+- **Run labels:** every option that adds runs says so, e.g. "(Adds another 9 runs · 9,108 questions)": the prompt switch, the general recommendation prompt, each extra prompt, the example prompts, + Add condition and + Add model. A run is one model on one prompt; questions are the calls that run makes.
+- Switching the comparison off keeps the typed prompts, and switching it back on restores them. An empty prompt shows a warning (it would run as a second copy of the standard prompt) and is never used as the comparison.
+- Export: the bundle is now "Prioritised attributes prompt"; its tables gain a ComparedWith column. SPSS STEP 10 renamed to match. `tests/prompt_compare_test.py` covers the new setup; `tests/brief_test.py` updated.
+
 ## v5.6 — 2 Dec 2026
 
 - **Export page in bundles.** The 21 tick-boxes are now six bundles: **Jeff's analysis** (the Study 2 format: coefficients, relative importance, product predictions vs actual, model fit and the Rotman bot ranking), **Summary** (plain-English summary, did the prediction work, validation per model), **Comparing models**, **Storefront position**, **Shopper briefs**, and **Raw data and verification** (conjoint data, storefront trials, validation answers, full SPSS analysis, study setup). Jeff's analysis and Summary are ticked by default. Comparing models, Storefront position and Shopper briefs stay hidden until there is something in them. "Pick individual parts" (closed by default) lists every part grouped under its bundle; unticking one part leaves its bundle part-ticked. Ticks are kept while you move between pages. The parts and the files they produce are unchanged. `tests/export_bundles_test.py` checks it in a headless browser.

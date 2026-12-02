@@ -15,12 +15,13 @@ const EXPORT_BUNDLES = [
   { id: 'position', title: 'Storefront position',
     desc: 'Picks by page position, the position model and the position-controlled test.',
     parts: ['positions', 'clogit', 'posctl'], show: () => bundleHasRows(['positions', 'clogit', 'posctl']) },
-  { id: 'briefs', title: 'Shopper briefs',
-    desc: 'How each brief moved relative importance and the weights, compared with the baseline (no brief).',
+  { id: 'briefs', title: 'Prioritised attributes prompt',
+    desc: 'Relative importance of every attribute and the weights under the prioritised prompt, compared with the standard prompt (and the general recommendation prompt, if run).',
     parts: ['briefsum', 'briefs', 'briefw'], show: () => bundleHasRows(['briefsum']) },
   { id: 'raw', title: 'Raw data and verification', always: true,
     desc: 'Every conjoint answer, storefront trial and validation answer, the full SPSS analysis and the study setup.',
     parts: ['conjoint', 'store', 'validation', 'spss', 'study'] } ];
+PARTS.forEach(p => { p[1] = p[1].replace('Shopper briefs: summary per brief', 'Prioritised prompt: summary per prompt').replace('Shopper briefs: importance shift per attribute', 'Prioritised prompt: relative importance of every attribute vs the comparison prompt').replace('Shopper briefs: weights (B) baseline vs brief', 'Prioritised prompt: weights (B) vs the comparison prompt'); });
 const partLabel = k => (PARTS.find(p => p[0] === k) || [, k])[1];
 function bundleHasRows(keys) { return keys.some(k => { try { return partRows(k).length > 0; } catch (e) { return false; } }); }
 let expTicked = null;   // remembers the ticks while you move between pages
