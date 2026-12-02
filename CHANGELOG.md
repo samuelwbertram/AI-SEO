@@ -1,5 +1,9 @@
 # Changelog
 
+## v6.1 — 2 Dec 2026
+
+- **OPP rankings default to 100**, as in the paper (Studies 1–3). Conjoint pairs and storefront trials stay at 250.
+
 ## v6.0 — 2 Dec 2026
 
 - **"Rotman bot" is now the Observed Preference Program (OPP)** everywhere (page 3, Preview, Results, Export, SPSS), as in the paper: the AI ranks all the real products with an identical prompt, again and again; mean ranks and #1 counts are compared with the conjoint's predicted order.

@@ -22,7 +22,7 @@ s = s.replace('LLM Conjoint Lab v3 app', 'LLM Conjoint Lab v5 app')
 from datetime import datetime
 from zoneinfo import ZoneInfo
 BUILD = datetime.now(ZoneInfo('Australia/Melbourne')).strftime('%d %b %Y %H:%M')   # shown in the header, so you can tell you have the newest version
-s = rep(s, '<span class="sub">v3 · build a study', f'<span class="sub">v6.0 (updated {BUILD} Melbourne time) · build a study')
+s = rep(s, '<span class="sub">v3 · build a study', f'<span class="sub">v6.1 (updated {BUILD} Melbourne time) · build a study')
 s = re.sub(r'<title>[^<]*</title>', '<title>LLM Conjoint Lab v5</title>', s, count=1)
 
 # ---------------------------------------------------------------- engine: linked attributes in the conjoint wording
@@ -259,9 +259,9 @@ s = rep(s, "renderPresets(); syncAll(); verifyInit();", "if (S.settings.assistMo
 s = rep(s, 'Pick a format and the parts you want. Excel puts each part on its own sheet.', 'Pick a format and the bundles you want (Jeff\'s analysis and Summary are ticked by default; open Pick individual parts for single tables). Excel puts each part on its own sheet.')
 s = rep(s, "models: [], conditions: [{ id: 'c1', label: 'Default', temperature: '' }],", "models: [], conditions: [{ id: 'c1', label: 'Standard prompt', temperature: '' }],")
 s = rep(s, "projName: 'New study', study: { product: '', attrs: [], iterations: 1000, seed: 1, counterbalance: true }, design: null,", "projName: 'New study', study: { product: '', attrs: [], iterations: 250, seed: 1, counterbalance: true }, design: null,")
-s = rep(s, "tasks: { conjoint: true, ranking: true, rankRuns: 20, store: true, storeTrials: 1000, storeMode: 'text', cols: 5 },", "tasks: { conjoint: true, ranking: true, rankRuns: 250, store: true, storeTrials: 250, storeMode: 'text', cols: 5 },")
-s = rep(s, "S.projName = 'Study 2 replication – speakers'; S.design = null;", "S.projName = 'Study 2 replication – speakers'; S.tasks.rankRuns = 250; S.design = null;")
-s = rep(s, "note: 'The old tool’s \"Test products N times\" workflow, built by Jeff’s brother.'", "note: 'The paper’s Observed Preference Program (OPP): the same products ranked again and again with an identical prompt (100 times in Studies 1–3; default here 250), mean ranks compared with the conjoint’s predicted order (Spearman ρ and Pearson r), plus how often each product was ranked first.'")
+s = rep(s, "tasks: { conjoint: true, ranking: true, rankRuns: 20, store: true, storeTrials: 1000, storeMode: 'text', cols: 5 },", "tasks: { conjoint: true, ranking: true, rankRuns: 100, store: true, storeTrials: 250, storeMode: 'text', cols: 5 },")
+s = rep(s, "S.projName = 'Study 2 replication – speakers'; S.design = null;", "S.projName = 'Study 2 replication – speakers'; S.tasks.rankRuns = 100; S.design = null;")
+s = rep(s, "note: 'The old tool’s \"Test products N times\" workflow, built by Jeff’s brother.'", "note: 'The paper’s Observed Preference Program (OPP): the same products ranked again and again with an identical prompt (100 times, as in Studies 1–3), mean ranks compared with the conjoint’s predicted order (Spearman ρ and Pearson r), plus how often each product was ranked first.'")
 s = rep(s, "In Study 2 this was ρ ≈ .90.", "In Study 2 this was ρ = .90 to .96.")
 for old, new in [('B. Ranking ("Rotman bot"): rank a list of whole products', 'B. Observed Preference Program (OPP): rank a list of whole products'), ('B. Ranking (Rotman bot) · same prompt each run', 'B. Observed Preference Program (OPP) · same prompt each run'), ('Ranking task answers (Rotman bot, separate from the storefront)', 'Observed Preference Program (OPP) rankings, separate from the storefront')]:
     s = rep(s, old, new)

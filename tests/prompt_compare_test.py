@@ -62,7 +62,7 @@ async def main():
         check(r['n'] == 1 and r['label'] == 'Standard prompt' and r['keep'], 'A missing Standard prompt is put back automatically and cannot be deleted while it is the only one')
         check(r['first'] == 'general', 'Headline comparison: prioritised prompt vs general recommendation prompt')
         r = await pg.evaluate("() => { loadStudy3(); return { pairs: S.study.iterations, ranks: S.tasks.rankRuns, store: S.tasks.storeTrials, note: document.body.innerHTML.includes('Jeff’s brother') }; }")
-        check(r['pairs'] == 250 and r['ranks'] == 250 and r['store'] == 250 and not r['note'], f"Study 3 defaults: 250 pairs (both orders), 250 OPP rankings, 250 storefront trials; no 'Jeff’s brother' note ({r})")
+        check(r['pairs'] == 250 and r['ranks'] == 100 and r['store'] == 250 and not r['note'], f"Study 3 defaults: 250 pairs (both orders), 100 OPP rankings (as in the paper), 250 storefront trials; no 'Jeff’s brother' note ({r})")
         check(not errs, 'No page errors' + ('' if not errs else ': ' + '; '.join(errs)))
         await b.close()
     print('RESULT:', 'PASS' if all(res) else 'FAIL'); sys.exit(0 if all(res) else 1)

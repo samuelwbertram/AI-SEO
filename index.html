@@ -58,7 +58,7 @@ canvas.store{max-width:100%;border:1px solid var(--line);border-radius:6px}
 #tip{display:none;position:absolute;z-index:99;max-width:360px;background:#1d1d1f;color:#f2f2f2;padding:10px 12px;border-radius:8px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .navrow{display:flex;justify-content:space-between;margin:6px 0 30px}
 td input{padding:4px 6px}</style></head><body>
-<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.0 (updated 02 Dec 2026 17:54 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
+<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.1 (updated 02 Dec 2026 17:58 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
 <nav id="tabs">
   <button data-t="study" class="on"><span class="n">1</span>Study</button>
   <button data-t="products"><span class="n">2</span>Products</button>
@@ -559,7 +559,7 @@ Item 10,4.6 out of 5,$79.99,16 Watts,12 Hours,IPX7,5.3,No multispeaker,0.62 lb`;
 // ---------- modules (add new ones here: they appear on page 3 automatically) ----------
 const MODULES = [
   { id: 'conjoint', title: 'A. Conjoint: compare two products in text', status: 'ready', what: 'The AI reads two product descriptions and says which it prefers (first or second), with a short reason. Repeated over every pair in the design.', gives: 'How much each attribute drives the AI’s choices (coefficients, relative importance), plus its preference for whichever product is listed first.', note: 'Study 2 method. Uses the old tool’s wording word for word.' },
-  { id: 'ranking', title: 'B. Observed Preference Program (OPP): rank a list of whole products', status: 'ready', what: 'The AI sees all validation products at once and ranks them from best to worst (the Study 2 preset keeps its original "value for the money" wording). Repeated N times as fresh conversations.', gives: 'Each product’s average rank and #1 finishes, compared with the order the conjoint predicts (Spearman ρ). In Study 2 this was ρ = .90 to .96.', note: 'The paper’s Observed Preference Program (OPP): the same products ranked again and again with an identical prompt (100 times in Studies 1–3; default here 250), mean ranks compared with the conjoint’s predicted order (Spearman ρ and Pearson r), plus how often each product was ranked first.', setting: 'rankRuns', settingLabel: 'Rankings per model' },
+  { id: 'ranking', title: 'B. Observed Preference Program (OPP): rank a list of whole products', status: 'ready', what: 'The AI sees all validation products at once and ranks them from best to worst (the Study 2 preset keeps its original "value for the money" wording). Repeated N times as fresh conversations.', gives: 'Each product’s average rank and #1 finishes, compared with the order the conjoint predicts (Spearman ρ). In Study 2 this was ρ = .90 to .96.', note: 'The paper’s Observed Preference Program (OPP): the same products ranked again and again with an identical prompt (100 times, as in Studies 1–3), mean ranks compared with the conjoint’s predicted order (Spearman ρ and Pearson r), plus how often each product was ranked first.', setting: 'rankRuns', settingLabel: 'Rankings per model' },
   { id: 'store', title: 'C. Storefront: pick one product from a shop page', status: 'ready', what: 'The AI sees a shop page of the validation products, in a new random order each trial, and picks the one it would buy. Text list for any model, or a screenshot for models that read images (it also reads every card back, so misreadings are counted).', gives: 'How often each product is picked vs the conjoint’s prediction, how often the predicted best product wins, picks by page position, misreading rate.', note: 'Every model sees the same shuffled pages, trial by trial.', setting: 'storeTrials', settingLabel: 'Trials per model' },
   { id: 'searchpage', title: 'Search results page (planned)', status: 'planned', what: 'Products shown as search results with titles, snippets and sponsored slots; the AI chooses which to click and buy.' },
   { id: 'assistant', title: 'Shopping assistant chat (planned)', status: 'planned', what: 'A consumer asks the AI for a recommendation in conversation; the AI picks and justifies.' },
@@ -571,7 +571,7 @@ const MODULES = [
 const DEFAULT = () => ({
   projName: 'New study', study: { product: '', attrs: [], iterations: 250, seed: 1, counterbalance: true }, design: null,
   val: { headers: ['Name'], products: [] },
-  tasks: { conjoint: true, ranking: true, rankRuns: 250, store: true, storeTrials: 250, storeMode: 'text', cols: 5 },
+  tasks: { conjoint: true, ranking: true, rankRuns: 100, store: true, storeTrials: 250, storeMode: 'text', cols: 5 },
   models: [], conditions: [{ id: 'c1', label: 'Standard prompt', temperature: '' }],
   settings: { temperature: '', maxTokens: 2000, conc: 4, retries: 3, reask: true, assistModel: 'claude-opus-5-5', reasoning: 'low', runSize: 'pilot', pilotPairs: 30, pilotTrials: 20, pilotRanks: 3, spendCap: 30, validationTrials: 10, autoFull: false },
   results: {}, fits: {} });
@@ -598,7 +598,7 @@ function renderPresets() { $('presetSel').innerHTML = ['Study 3 (e-readers, Open
 $('presetLoad').onclick = () => { const n = $('presetSel').value; if (n.startsWith('Study 3')) { loadStudy3(); return; } if (n.startsWith('Study 2')) { loadStudy2(); return; } const p = presets[n]; if (!p) return; S.study = JSON.parse(JSON.stringify(p.study)); S.val = JSON.parse(JSON.stringify(p.val || S.val)); S.tasks = { ...S.tasks, ...(p.tasks || {}) }; S.design = null; S.projName = n; save(); syncAll(); };
 $('presetSave').onclick = async () => { const n = $('presetName').value.trim() || S.study.product || 'Untitled study'; presets[n] = { study: S.study, val: S.val, tasks: S.tasks, saved: new Date().toISOString() }; await IDB.set('presets', presets); renderPresets(); $('presetSel').value = n; $('presetName').value = ''; };
 $('presetDel').onclick = async () => { const n = $('presetSel').value; if (!presets[n]) return; if (!confirmTwice('presetDel', 'Click again to delete "' + n + '"')) return; delete presets[n]; await IDB.set('presets', presets); renderPresets(); };
-function loadStudy2() { const st = E.parseLegacyStudy(S2_STUDY); S.study = { product: st.product, attrs: st.attrs, iterations: 1000, seed: 1, counterbalance: false, legacyRank: true }; S.study.attrs.find(a => a.name === 'Bluetooth Version').type = 'categorical'; setValFromCSV(S2_VAL, true); S.projName = 'Study 2 replication – speakers'; S.tasks.rankRuns = 250; S.design = null; save(); syncAll(); }
+function loadStudy2() { const st = E.parseLegacyStudy(S2_STUDY); S.study = { product: st.product, attrs: st.attrs, iterations: 1000, seed: 1, counterbalance: false, legacyRank: true }; S.study.attrs.find(a => a.name === 'Bluetooth Version').type = 'categorical'; setValFromCSV(S2_VAL, true); S.projName = 'Study 2 replication – speakers'; S.tasks.rankRuns = 100; S.design = null; save(); syncAll(); }
 ['product', 'iterations', 'seed'].forEach(id => $(id).oninput = e => { S.study[id] = id === 'product' ? e.target.value : +e.target.value; if (id !== 'product') S.design = null; save(); renderDesignInfo(); });
 $('counterbalance').onchange = e => { S.study.counterbalance = e.target.checked; save(); renderDesignInfo(); };
 $('studyFile').onchange = e => readFile(e.target, t => { try { const st = E.parseLegacyStudy(t); S.study.product = st.product; S.study.attrs = st.attrs; S.study.iterations = st.iterations || S.study.iterations; S.design = null; mapValidation(); save(); syncAll(); } catch (err) { $('designInfo').innerHTML = `<div class="msg err">${esc(err.message)}</div>`; } });
@@ -1001,7 +1001,7 @@ const S3_MODELS = [
 function loadStudy3() {
   S.study = { product: 'e-reader', attrs: JSON.parse(JSON.stringify(S3_ATTRS)), iterations: 250, seed: 20261124, counterbalance: true };
   S.val = { headers: ['Name'], products: [] }; setValFromCSV(S3_VAL, true);
-  S.tasks = { ...S.tasks, conjoint: true, ranking: true, rankRuns: 250, store: true, storeTrials: 250, storeMode: 'image', cols: 5 };
+  S.tasks = { ...S.tasks, conjoint: true, ranking: true, rankRuns: 100, store: true, storeTrials: 250, storeMode: 'image', cols: 5 };
   S.design = E.pairDesign(S.study.attrs, 500, 20261124); S.fits = {};
   S.projName = 'Study 3 – e-readers (conjoint → ACES storefront)';
   if (!S.models.length || confirmV5(`Replace the ${S.models.length} model(s) on page 4 with the Study 3 lineup (3 OpenAI, 3 Claude, 3 Gemini)?`)) S.models = S3_MODELS.map(m => ({ ...m }));
