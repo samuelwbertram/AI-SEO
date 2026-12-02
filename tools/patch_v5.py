@@ -22,7 +22,7 @@ s = s.replace('LLM Conjoint Lab v3 app', 'LLM Conjoint Lab v5 app')
 from datetime import datetime
 from zoneinfo import ZoneInfo
 BUILD = datetime.now(ZoneInfo('Australia/Melbourne')).strftime('%d %b %Y %H:%M')   # shown in the header, so you can tell you have the newest version
-s = rep(s, '<span class="sub">v3 · build a study', f'<span class="sub">v5.5 (updated {BUILD} Melbourne time) · build a study')
+s = rep(s, '<span class="sub">v3 · build a study', f'<span class="sub">v5.6 (updated {BUILD} Melbourne time) · build a study')
 s = re.sub(r'<title>[^<]*</title>', '<title>LLM Conjoint Lab v5</title>', s, count=1)
 
 # ---------------------------------------------------------------- engine: linked attributes in the conjoint wording
@@ -173,6 +173,7 @@ guide_code += "\n" + (Path(__file__).parent / 'helper.js').read_text(encoding='u
 guide_code += "\n" + (Path(__file__).parent / 'summary.js').read_text(encoding='utf-8')  # v5.4: plain-English results summary
 guide_code += "\n" + (Path(__file__).parent / 'poscontrol.js').read_text(encoding='utf-8')  # v5.5: position-controlled storefront test
 guide_code += "\n" + (Path(__file__).parent / 'brief.js').read_text(encoding='utf-8')  # v5.5: shopper brief module
+guide_code += "\n" + (Path(__file__).parent / 'export_bundles.js').read_text(encoding='utf-8')  # v5.6: export page in six bundles
 marker = "(async () => { await IDB.open();"
 s = rep(s, marker, new_code + "\n" + guide_code + "\n" + marker)
 s = rep(s, "renderPresets(); syncAll(); })();", "renderPresets(); syncAll(); verifyInit(); guideInit(); launchInit(); })();")
@@ -253,7 +254,8 @@ s = rep(s, "['ranking', 'Ranking runs']", "['ranking', 'Ranking task answers (Ro
 s = rep(s, "  if (k === 'conjoint') {", "  if (k === 'conjoint') return conjointExportRows();\n  if (k === 'conjoint_old') {")
 s = rep(s, "XLSX.write(wb, { bookType: 'xlsx', type: 'array' })", "XLSX.write(wb, { bookType: 'xlsx', type: 'array', compression: true })")  # compressed: ~15x smaller, small enough to email
 # older saved projects still carry the old default helper; move them to the new one
-s = rep(s, "renderPresets(); syncAll(); verifyInit();", "if (S.settings.assistModel === 'openai/gpt-4o-mini') S.settings.assistModel = 'claude-opus-5-5'; S.val.products.forEach(p => { if (p.source) p.source = ''; }); renderPresets(); syncAll(); initHelperSelect(); initV54(); initV54b(); verifyInit();")
+s = rep(s, "renderPresets(); syncAll(); verifyInit();", "if (S.settings.assistModel === 'openai/gpt-4o-mini') S.settings.assistModel = 'claude-opus-5-5'; S.val.products.forEach(p => { if (p.source) p.source = ''; }); renderPresets(); syncAll(); initHelperSelect(); initV54(); initV54b(); initExportBundles(); verifyInit();")
 
+s = rep(s, 'Pick a format and the parts you want. Excel puts each part on its own sheet.', 'Pick a format and the bundles you want (Jeff\'s analysis and Summary are ticked by default; open Pick individual parts for single tables). Excel puts each part on its own sheet.')
 out_path.write_text(s, encoding='utf-8')
 print('written', out_path, len(s))
