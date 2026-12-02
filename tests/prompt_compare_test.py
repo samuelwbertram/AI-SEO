@@ -46,7 +46,7 @@ async def main():
         await pg.locator('#briefEd').screenshot(path='/tmp/page4_prompt.png')
         await pg.evaluate("async () => { showTab('run'); await runValidation(); $('startAll').click(); await new Promise(r => setTimeout(r, 300)); while (run.active) await new Promise(r => setTimeout(r, 300)); $('analyseAll').click(); showTab('results'); renderResults(); }")
         r = await pg.evaluate("""() => { const BA = briefAnalysis(); return { n: BA.length, errs: BA.filter(b => b.error).map(b => b.error), pairs: BA.map(b => b.model + ': ' + b.brief + ' vs ' + b.baseLabel),
-          attrs: BA[0]?.imp?.length, nAttrs: S.study.attrs.length, html: $('resOut').innerHTML.includes('Prioritised attributes prompt vs standard prompt'), rows: partRows('briefs').length,
+          attrs: BA[0]?.imp?.length, nAttrs: S.study.attrs.length, html: (resTab = 'prompts', renderResults(), $('resOut').innerHTML.includes('Prioritised attributes prompt vs standard prompt')), rows: partRows('briefs').length,
           vsGen: BA.find(b => b.baseRole === 'general' && b.role === 'prioritised') }; }""")
         print({k: v for k, v in r.items() if k != 'vsGen'})
         check(r['n'] == 6 and not r['errs'], 'Each model: prioritised vs standard, general vs standard, prioritised vs general (6 comparisons, no errors)')

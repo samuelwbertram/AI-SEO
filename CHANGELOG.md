@@ -1,5 +1,15 @@
 # Changelog
 
+## v6.2 — 2 Dec 2026
+
+- **Missing specs in the validation products (page 2).** An empty cell shows "⚠ missing: fill how?" with the rules that fit the attribute: *Doesn't have it* (0, or the "No/None" level), *Average of the other products*, *Minimum of the other products*, or *Most common level of the others*. The filled value goes into the product, so the OPP, the storefront and the conjoint's prediction all use it. Each fill shows a note and is listed in a new export part, **Validation fills** (Raw data bundle). A banner counts missing specs until every one is filled. Typing a value by hand clears the fill note.
+- **Generate design:** the "click again" warning now shows under the button, and the label always shows the real design.
+- **Results page in tabs:** Summary · One model · Compare models · Compare prompts · One model, all prompts. Each tab shows only its own section; nothing is added above it any more.
+- **Compare models** opens with a short guide to what each part shows.
+- **Compare prompts:** one table per model with every attribute's relative importance under the Standard, General and Prioritised prompts and the change (Prioritised − General) in green/red, asked-for attributes starred first; paired bars (General grey, Prioritised colour) underneath; then the tests. The full comparisons in words sit in a fold below.
+- **Export:** "Jeff's analysis" is now **Fundamentals analysis**.
+- `tests/v62_test.py` covers all of the above; older tests updated for the Results tabs.
+
 ## v6.1 — 2 Dec 2026
 
 - **OPP rankings default to 100**, as in the paper (Studies 1–3). Conjoint pairs and storefront trials stay at 250.

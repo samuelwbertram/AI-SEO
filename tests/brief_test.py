@@ -57,7 +57,7 @@ async def main():
           const imp = a => sb.imp.find(x => x.attr === a);
           return { n: BA.length, err: BA.map(b => b.error || ''), stor: [imp('Storage').base, imp('Storage').brief], batt: [imp('Battery life').base, imp('Battery life').brief], resh: sb.reshuffle, prop: sb.prop, rank: sb.rank && { n: sb.rank.n, b: sb.rank.rhoBrief, a: sb.rank.rhoBase, p: sb.rank.test.p },
             store: sb.store && { n: sb.store.n, hb: sb.store.brief.hit, ha: sb.store.base.hit }, pinkProp: pk.prop, pinkTargets: pk.targets,
-            html: document.getElementById('resOut').innerHTML.includes('Prioritised attributes prompt vs standard prompt: relative importance of every attribute'),
+            html: (resTab = 'prompts', renderResults(), document.getElementById('resOut').innerHTML).includes('Prioritised attributes prompt vs standard prompt: relative importance of every attribute'),
             ex: [partRows('briefs').length, partRows('briefw').length, partRows('briefsum').length], sps: spssPack().find(f => f[0] === 'spss/analysis.sps')[1], files: spssPack().map(f => f[0]),
             exportPrompt: partRows('conjoint').filter(o => o.Condition === 'Prioritised: storage and battery').every(o => String(o.Prompt).startsWith('Find me the best')) }; }""")
         print({k: v for k, v in r.items() if k != 'sps'})

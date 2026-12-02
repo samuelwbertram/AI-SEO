@@ -22,7 +22,7 @@ s = s.replace('LLM Conjoint Lab v3 app', 'LLM Conjoint Lab v5 app')
 from datetime import datetime
 from zoneinfo import ZoneInfo
 BUILD = datetime.now(ZoneInfo('Australia/Melbourne')).strftime('%d %b %Y %H:%M')   # shown in the header, so you can tell you have the newest version
-s = rep(s, '<span class="sub">v3 · build a study', f'<span class="sub">v6.1 (updated {BUILD} Melbourne time) · build a study')
+s = rep(s, '<span class="sub">v3 · build a study', f'<span class="sub">v6.2 (updated {BUILD} Melbourne time) · build a study')
 s = re.sub(r'<title>[^<]*</title>', '<title>LLM Conjoint Lab v5</title>', s, count=1)
 
 # ---------------------------------------------------------------- engine: linked attributes in the conjoint wording
@@ -174,6 +174,7 @@ guide_code += "\n" + (Path(__file__).parent / 'summary.js').read_text(encoding='
 guide_code += "\n" + (Path(__file__).parent / 'poscontrol.js').read_text(encoding='utf-8')  # v5.5: position-controlled storefront test
 guide_code += "\n" + (Path(__file__).parent / 'brief.js').read_text(encoding='utf-8')  # v5.5: shopper brief module (v5.7: Prioritised attributes prompt vs standard prompt)
 guide_code += "\n" + (Path(__file__).parent / 'export_bundles.js').read_text(encoding='utf-8')  # v5.6: export page in six bundles
+guide_code += "\n" + (Path(__file__).parent / 'v62_ui.js').read_text(encoding='utf-8')  # v6.2: validation fills, Results tabs, prompt table
 marker = "(async () => { await IDB.open();"
 s = rep(s, marker, new_code + "\n" + guide_code + "\n" + marker)
 s = rep(s, "renderPresets(); syncAll(); })();", "renderPresets(); syncAll(); verifyInit(); guideInit(); launchInit(); })();")
@@ -256,7 +257,7 @@ s = rep(s, "XLSX.write(wb, { bookType: 'xlsx', type: 'array' })", "XLSX.write(wb
 # older saved projects still carry the old default helper; move them to the new one
 s = rep(s, "renderPresets(); syncAll(); verifyInit();", "if (S.settings.assistModel === 'openai/gpt-4o-mini') S.settings.assistModel = 'claude-opus-5-5'; S.val.products.forEach(p => { if (p.source) p.source = ''; }); renderPresets(); syncAll(); initHelperSelect(); initV54(); initV54b(); initExportBundles(); verifyInit();")
 
-s = rep(s, 'Pick a format and the parts you want. Excel puts each part on its own sheet.', 'Pick a format and the bundles you want (Jeff\'s analysis and Summary are ticked by default; open Pick individual parts for single tables). Excel puts each part on its own sheet.')
+s = rep(s, 'Pick a format and the parts you want. Excel puts each part on its own sheet.', 'Pick a format and the bundles you want (Fundamentals analysis and Summary are ticked by default; open Pick individual parts for single tables). Excel puts each part on its own sheet.')
 s = rep(s, "models: [], conditions: [{ id: 'c1', label: 'Default', temperature: '' }],", "models: [], conditions: [{ id: 'c1', label: 'Standard prompt', temperature: '' }],")
 s = rep(s, "projName: 'New study', study: { product: '', attrs: [], iterations: 1000, seed: 1, counterbalance: true }, design: null,", "projName: 'New study', study: { product: '', attrs: [], iterations: 250, seed: 1, counterbalance: true }, design: null,")
 s = rep(s, "tasks: { conjoint: true, ranking: true, rankRuns: 20, store: true, storeTrials: 1000, storeMode: 'text', cols: 5 },", "tasks: { conjoint: true, ranking: true, rankRuns: 100, store: true, storeTrials: 250, storeMode: 'text', cols: 5 },")
