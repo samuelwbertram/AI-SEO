@@ -4,7 +4,7 @@
 // (Jeff's analysis, Summary and Raw data always show). "Pick individual parts" opens the parts, grouped by bundle.
 const EXPORT_BUNDLES = [
   { id: 'jeff', title: "Jeff's analysis", def: true, always: true,
-    desc: 'The Study 2 format: coefficients, relative importance, product predictions vs actual, model fit and the Rotman bot ranking.',
+    desc: 'The Study 2 format: coefficients, relative importance, product predictions vs actual, model fit and the Observed Preference Program (OPP) rankings.',
     parts: ['coefs', 'importance', 'predictions', 'summary', 'ranking'] },
   { id: 'sum', title: 'Summary', def: true, always: true,
     desc: 'Plain-English summary, whether the prediction worked, and the validation check per model.',
@@ -50,3 +50,8 @@ $('expAll').onclick = () => { document.querySelectorAll('#expParts [data-part]')
 function initExportBundles() { const sel = $('expModel'); if (sel && !sel.dataset.bundles) { sel.dataset.bundles = '1'; sel.addEventListener('change', () => renderExportParts()); }
   const st = document.createElement('style'); st.textContent = `.expBundles{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}.expBundle{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:8px;border:1px solid #d8d5ce;border-radius:10px;padding:10px 12px;background:#fafaf7;cursor:pointer;font-weight:400}.expBundle input{margin-top:3px}.expBundle .pill{font-size:11px;background:#e7efe9;color:#2f5d50;border-radius:99px;padding:1px 7px;font-weight:600}`; document.head.appendChild(st);
   renderExportParts(); }
+
+// ---------- v6.0: OPP also reports Pearson r (predicted utility vs mean rank, sign flipped so positive = agreement), as in the paper ----------
+function pearsonR(x, y) { const n = x.length; if (n < 3) return null; const mx = x.reduce((s, v) => s + v, 0) / n, my = y.reduce((s, v) => s + v, 0) / n; let c = 0, vx = 0, vy = 0; for (let i = 0; i < n; i++) { c += (x[i] - mx) * (y[i] - my); vx += (x[i] - mx) ** 2; vy += (y[i] - my) ** 2; } return vx && vy ? c / Math.sqrt(vx * vy) : null; }
+(function () { const _au = analyseUnit; analyseUnit = function (u) { const out = _au(u); if (out && out.pred && out.avgRank) out.rRank = pearsonR(out.pred, out.avgRank.map(v => -v)); return out; };
+  const _pr = partRows; partRows = function (k) { const r = _pr(k); if (k === 'summary') { const U = expUnits(); r.forEach(o => { const u = U.find(x => x.label === o.Run), a = u && S.fits[u.key]; if (o && 'Rho_pred_ranking' in o) { const keys = Object.keys(o), i = keys.indexOf('Rho_pred_ranking'); const v = a?.rRank ?? ''; const e = Object.entries(o); e.splice(i + 1, 0, ['PearsonR_pred_ranking', v]); Object.keys(o).forEach(k2 => delete o[k2]); e.forEach(([k2, v2]) => o[k2] = v2); } }); } return r; }; })();

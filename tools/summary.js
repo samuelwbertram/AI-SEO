@@ -39,7 +39,7 @@ function modelSummaryHTML(a) {
   else if (a.fit) rows.push(`<div class="sumq">Did its conjoint predict what it bought?</div><p class="hint">No storefront trials yet for this model.</p>`);
   if (typeof predCheckHTML === 'function') rows.push(predCheckHTML(a));
   const vr = verdictOf(a.rhoRank);
-  if (vr) rows.push(`<p class="hint">Separate ranking task (the AI ranks all products at once, "Rotman bot"): the predicted order matched those rankings at ρ = ${a.rhoRank.toFixed(2)} (${vr.word.toLowerCase()}).</p>`);
+  if (vr) rows.push(`<p class="hint">Observed Preference Program (OPP: the AI ranks all products at once, ${a.nRank} identical prompts): the predicted order matched the mean ranks at ρ = ${a.rhoRank.toFixed(2)} (${vr.word.toLowerCase()})${a.rRank != null ? `; predicted utility vs mean rank r = ${a.rRank.toFixed(2)}` : ''}.</p>`);
   const notes = [];
   if (a.nRows != null && a.nValid != null && a.nRows > a.nValid) notes.push(`${a.nRows - a.nValid} unclear conjoint answers were left out`);
   if (a.misreadRate) notes.push(`${(100 * a.misreadRate).toFixed(0)}% of storefront trials had a misread card`);

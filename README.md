@@ -9,7 +9,7 @@ It is a single HTML file. Nothing to install: download it, open it in Chrome, ad
 All models get the same fixed design.
 
 1. **Conjoint.** The model sees pairs of products and picks one. Each pair is asked in both orders (counterbalancing). Binary logistic regression on Product 1 − Product 2 differences gives the attribute weights; the constant is the first-position bias.
-2. **Ranking ("Rotman bot").** The model ranks all storefront products several times.
+2. **Observed Preference Program (OPP; formerly "Rotman bot").** The model ranks all the real products with an identical prompt, repeated (default 250), and the mean ranks are compared with the conjoint's predicted order, as in the paper.
 3. **Locked prediction.** The conjoint weights give a predicted choice share for each storefront product. This is saved with a timestamp and SHA-256 hash *before* any storefront trial runs.
 4. **Storefront.** The page draws a shop page of the products in a new random order each trial and sends it as a screenshot. The model picks one product and copies back every card, so misreadings are counted.
 5. **Results.** Locked prediction vs storefront shares (Spearman ρ, share gap, top pick), the same on correctly read trials only, a conditional logit with product and page-position effects, and all models side by side. Exports: CSV, SPSS syntax, Excel, PDF report.

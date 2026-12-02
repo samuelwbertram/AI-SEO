@@ -53,6 +53,8 @@ async def main():
         check(r['attrs'] == r['nAttrs'], f"Comparison covers every attribute ({r['attrs']} of {r['nAttrs']})")
         check(r['vsGen'] and next(x for x in r['vsGen']['imp'] if x['attr'] == 'Storage')['change'] > 5, 'Prioritised prompt raises storage importance vs the general recommendation prompt (simulation)')
         check(r['html'] and r['rows'] > 0, 'Results card and export rows present')
+        r = await pg.evaluate("() => { const a = Object.values(S.fits).find(a => a && a.avgRank && a.pred); return { r: a?.rRank, rho: a?.rhoRank, col: partRows('summary').some(o => 'PearsonR_pred_ranking' in o), txt: document.body.innerHTML.includes('Rotman bot') }; }")
+        check(r['r'] is not None and r['col'] and not r['txt'], f"OPP reports Pearson r as well as rho (r = {r['r']}, rho = {r['rho']}); no 'Rotman bot' left on the page")
         r = await pg.evaluate("""() => { showTab('models'); $('pcOn').click(); const off = S.conditions.length; $('pcOn').click(); window.__nOn = S.conditions.length; return { off, back: S.conditions.find(c => c.briefOn && c.role !== 'general')?.brief }; }""")
         check(r['off'] == 1 and r['back'] and r['back'].startswith('Find me the best'), 'Switching off removes the extra conditions; switching back on restores the typed prompt')
         r = await pg.evaluate("""() => { S.conditions = S.conditions.filter(c => c.briefOn || c.role === 'general'); save(); renderConds(); const std = S.conditions.filter(c => !c.briefOn && c.role !== 'general');
@@ -60,7 +62,7 @@ async def main():
         check(r['n'] == 1 and r['label'] == 'Standard prompt' and r['keep'], 'A missing Standard prompt is put back automatically and cannot be deleted while it is the only one')
         check(r['first'] == 'general', 'Headline comparison: prioritised prompt vs general recommendation prompt')
         r = await pg.evaluate("() => { loadStudy3(); return { pairs: S.study.iterations, ranks: S.tasks.rankRuns, store: S.tasks.storeTrials, note: document.body.innerHTML.includes('Jeff’s brother') }; }")
-        check(r['pairs'] == 250 and r['ranks'] == 100 and r['store'] == 500 and not r['note'], f"Study 3 defaults: 250 pairs (both orders), 100 rankings, 500 storefront trials; no 'Jeff’s brother' note ({r})")
+        check(r['pairs'] == 250 and r['ranks'] == 250 and r['store'] == 250 and not r['note'], f"Study 3 defaults: 250 pairs (both orders), 250 OPP rankings, 250 storefront trials; no 'Jeff’s brother' note ({r})")
         check(not errs, 'No page errors' + ('' if not errs else ': ' + '; '.join(errs)))
         await b.close()
     print('RESULT:', 'PASS' if all(res) else 'FAIL'); sys.exit(0 if all(res) else 1)

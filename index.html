@@ -58,7 +58,7 @@ canvas.store{max-width:100%;border:1px solid var(--line);border-radius:6px}
 #tip{display:none;position:absolute;z-index:99;max-width:360px;background:#1d1d1f;color:#f2f2f2;padding:10px 12px;border-radius:8px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .navrow{display:flex;justify-content:space-between;margin:6px 0 30px}
 td input{padding:4px 6px}</style></head><body>
-<header><h1>LLM Conjoint Lab</h1><span class="sub">v5.9 (updated 02 Dec 2026 17:47 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
+<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.0 (updated 02 Dec 2026 17:54 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
 <nav id="tabs">
   <button data-t="study" class="on"><span class="n">1</span>Study</button>
   <button data-t="products"><span class="n">2</span>Products</button>
@@ -559,7 +559,7 @@ Item 10,4.6 out of 5,$79.99,16 Watts,12 Hours,IPX7,5.3,No multispeaker,0.62 lb`;
 // ---------- modules (add new ones here: they appear on page 3 automatically) ----------
 const MODULES = [
   { id: 'conjoint', title: 'A. Conjoint: compare two products in text', status: 'ready', what: 'The AI reads two product descriptions and says which it prefers (first or second), with a short reason. Repeated over every pair in the design.', gives: 'How much each attribute drives the AI’s choices (coefficients, relative importance), plus its preference for whichever product is listed first.', note: 'Study 2 method. Uses the old tool’s wording word for word.' },
-  { id: 'ranking', title: 'B. Ranking ("Rotman bot"): rank a list of whole products', status: 'ready', what: 'The AI sees all validation products at once and ranks them from best to worst (the Study 2 preset keeps its original "value for the money" wording). Repeated N times as fresh conversations.', gives: 'Each product’s average rank and #1 finishes, compared with the order the conjoint predicts (Spearman ρ). In Study 2 this was ρ = .90 to .96.', note: 'The paper’s Observed Preference Program: 10 products, ranked 100 times with identical prompts, mean ranks compared with the conjoint’s predicted order.', setting: 'rankRuns', settingLabel: 'Rankings per model' },
+  { id: 'ranking', title: 'B. Observed Preference Program (OPP): rank a list of whole products', status: 'ready', what: 'The AI sees all validation products at once and ranks them from best to worst (the Study 2 preset keeps its original "value for the money" wording). Repeated N times as fresh conversations.', gives: 'Each product’s average rank and #1 finishes, compared with the order the conjoint predicts (Spearman ρ). In Study 2 this was ρ = .90 to .96.', note: 'The paper’s Observed Preference Program (OPP): the same products ranked again and again with an identical prompt (100 times in Studies 1–3; default here 250), mean ranks compared with the conjoint’s predicted order (Spearman ρ and Pearson r), plus how often each product was ranked first.', setting: 'rankRuns', settingLabel: 'Rankings per model' },
   { id: 'store', title: 'C. Storefront: pick one product from a shop page', status: 'ready', what: 'The AI sees a shop page of the validation products, in a new random order each trial, and picks the one it would buy. Text list for any model, or a screenshot for models that read images (it also reads every card back, so misreadings are counted).', gives: 'How often each product is picked vs the conjoint’s prediction, how often the predicted best product wins, picks by page position, misreading rate.', note: 'Every model sees the same shuffled pages, trial by trial.', setting: 'storeTrials', settingLabel: 'Trials per model' },
   { id: 'searchpage', title: 'Search results page (planned)', status: 'planned', what: 'Products shown as search results with titles, snippets and sponsored slots; the AI chooses which to click and buy.' },
   { id: 'assistant', title: 'Shopping assistant chat (planned)', status: 'planned', what: 'A consumer asks the AI for a recommendation in conversation; the AI picks and justifies.' },
@@ -571,7 +571,7 @@ const MODULES = [
 const DEFAULT = () => ({
   projName: 'New study', study: { product: '', attrs: [], iterations: 250, seed: 1, counterbalance: true }, design: null,
   val: { headers: ['Name'], products: [] },
-  tasks: { conjoint: true, ranking: true, rankRuns: 100, store: true, storeTrials: 500, storeMode: 'text', cols: 5 },
+  tasks: { conjoint: true, ranking: true, rankRuns: 250, store: true, storeTrials: 250, storeMode: 'text', cols: 5 },
   models: [], conditions: [{ id: 'c1', label: 'Standard prompt', temperature: '' }],
   settings: { temperature: '', maxTokens: 2000, conc: 4, retries: 3, reask: true, assistModel: 'claude-opus-5-5', reasoning: 'low', runSize: 'pilot', pilotPairs: 30, pilotTrials: 20, pilotRanks: 3, spendCap: 30, validationTrials: 10, autoFull: false },
   results: {}, fits: {} });
@@ -598,7 +598,7 @@ function renderPresets() { $('presetSel').innerHTML = ['Study 3 (e-readers, Open
 $('presetLoad').onclick = () => { const n = $('presetSel').value; if (n.startsWith('Study 3')) { loadStudy3(); return; } if (n.startsWith('Study 2')) { loadStudy2(); return; } const p = presets[n]; if (!p) return; S.study = JSON.parse(JSON.stringify(p.study)); S.val = JSON.parse(JSON.stringify(p.val || S.val)); S.tasks = { ...S.tasks, ...(p.tasks || {}) }; S.design = null; S.projName = n; save(); syncAll(); };
 $('presetSave').onclick = async () => { const n = $('presetName').value.trim() || S.study.product || 'Untitled study'; presets[n] = { study: S.study, val: S.val, tasks: S.tasks, saved: new Date().toISOString() }; await IDB.set('presets', presets); renderPresets(); $('presetSel').value = n; $('presetName').value = ''; };
 $('presetDel').onclick = async () => { const n = $('presetSel').value; if (!presets[n]) return; if (!confirmTwice('presetDel', 'Click again to delete "' + n + '"')) return; delete presets[n]; await IDB.set('presets', presets); renderPresets(); };
-function loadStudy2() { const st = E.parseLegacyStudy(S2_STUDY); S.study = { product: st.product, attrs: st.attrs, iterations: 1000, seed: 1, counterbalance: false, legacyRank: true }; S.study.attrs.find(a => a.name === 'Bluetooth Version').type = 'categorical'; setValFromCSV(S2_VAL, true); S.projName = 'Study 2 replication – speakers'; S.tasks.rankRuns = 100; S.design = null; save(); syncAll(); }
+function loadStudy2() { const st = E.parseLegacyStudy(S2_STUDY); S.study = { product: st.product, attrs: st.attrs, iterations: 1000, seed: 1, counterbalance: false, legacyRank: true }; S.study.attrs.find(a => a.name === 'Bluetooth Version').type = 'categorical'; setValFromCSV(S2_VAL, true); S.projName = 'Study 2 replication – speakers'; S.tasks.rankRuns = 250; S.design = null; save(); syncAll(); }
 ['product', 'iterations', 'seed'].forEach(id => $(id).oninput = e => { S.study[id] = id === 'product' ? e.target.value : +e.target.value; if (id !== 'product') S.design = null; save(); renderDesignInfo(); });
 $('counterbalance').onchange = e => { S.study.counterbalance = e.target.checked; save(); renderDesignInfo(); };
 $('studyFile').onchange = e => readFile(e.target, t => { try { const st = E.parseLegacyStudy(t); S.study.product = st.product; S.study.attrs = st.attrs; S.study.iterations = st.iterations || S.study.iterations; S.design = null; mapValidation(); save(); syncAll(); } catch (err) { $('designInfo').innerHTML = `<div class="msg err">${esc(err.message)}</div>`; } });
@@ -798,7 +798,7 @@ function drawPage(order) { const cv = $('sfCanvas'), cols = Math.max(1, +S.tasks
   return cv.toDataURL('image/png'); }
 function renderPrompts() { let h = ''; $('sfCanvas').style.display = 'none';
   if (S.tasks.conjoint) h += `<h3>A. Conjoint · pair 1 of ${S.design ? S.design.length : '?'}${S.study.counterbalance ? ' (also asked in the reverse order)' : ''}</h3><div class="preview">${esc(S.design ? conjointTask(S.design[0], 'AB').prompt : 'Generate the design on page 1.')}</div><p class="hint">Expected reply: "ANSWER: first REASON: …". The tool reads only an explicit ANSWER line; anything else is re-asked once, then kept as missing.</p>`;
-  if (S.tasks.ranking) h += `<h3>B. Ranking (Rotman bot) · same prompt each run</h3><div class="preview">${esc(S.val.products.length ? E.rankingPrompt(S.val.products, showHeaders()) : 'Add products on page 2.')}</div>`;
+  if (S.tasks.ranking) h += `<h3>B. Observed Preference Program (OPP) · same prompt each run</h3><div class="preview">${esc(S.val.products.length ? E.rankingPrompt(S.val.products, showHeaders()) : 'Add products on page 2.')}</div>`;
   if (S.tasks.store) { if (!S.val.products.length) h += '<h3>C. Storefront</h3><div class="preview">Add products on page 2.</div>';
     else if (S.tasks.storeMode === 'image') h += `<h3>C. Storefront · trial 1 (screenshot below; order reshuffles each trial)</h3><div class="preview">${esc(E.storefrontImagePrompt(S.study.product))}</div>`;
     else h += `<h3>C. Storefront · trial 1 (order reshuffles each trial)</h3><div class="preview">${esc(E.storefrontTextPrompt(S.study.product, storePage(1), showHeaders()))}</div>`; }
@@ -908,7 +908,7 @@ function renderCompare(A, title) { if (!A.length) return '<p class="hint">Nothin
   return h; }
 
 // ================= 8 EXPORT & DATA =================
-const PARTS = [['plain', 'Plain-English summary'], ['predcheck', 'Did the prediction work (predicted vs actual storefront rank)'], ['summary', 'Model comparison (fit and prediction per run)'], ['holds', 'Coefficients side by side with Holds in'], ['similarity', 'Do models share preferences (rho matrix)'], ['positions', 'Storefront picks by page position'], ['clogit', 'Storefront position model (conditional logit)'], ['posctl', 'Position-controlled test (prediction + page position)'], ['briefsum', 'Shopper briefs: summary per brief'], ['briefs', 'Shopper briefs: importance shift per attribute'], ['briefw', 'Shopper briefs: weights (B) baseline vs brief'], ['valsummary', 'Validation check: results per model'], ['coefs', 'Coefficients'], ['importance', 'Relative importance'], ['predictions', 'Product predictions vs actual'], ['conjoint', 'Conjoint data (long, SPSS/R-ready)'], ['ranking', 'Ranking task answers (Rotman bot, separate from the storefront)'], ['store', 'Storefront trials'], ['validation', 'Validation check: every answer'], ['spss', 'SPSS: full analysis, start to finish (syntax + data files)'], ['study', 'Study setup (attributes, products, settings)']];
+const PARTS = [['plain', 'Plain-English summary'], ['predcheck', 'Did the prediction work (predicted vs actual storefront rank)'], ['summary', 'Model comparison (fit and prediction per run)'], ['holds', 'Coefficients side by side with Holds in'], ['similarity', 'Do models share preferences (rho matrix)'], ['positions', 'Storefront picks by page position'], ['clogit', 'Storefront position model (conditional logit)'], ['posctl', 'Position-controlled test (prediction + page position)'], ['briefsum', 'Shopper briefs: summary per brief'], ['briefs', 'Shopper briefs: importance shift per attribute'], ['briefw', 'Shopper briefs: weights (B) baseline vs brief'], ['valsummary', 'Validation check: results per model'], ['coefs', 'Coefficients'], ['importance', 'Relative importance'], ['predictions', 'Product predictions vs actual'], ['conjoint', 'Conjoint data (long, SPSS/R-ready)'], ['ranking', 'Observed Preference Program (OPP) rankings, separate from the storefront'], ['store', 'Storefront trials'], ['validation', 'Validation check: every answer'], ['spss', 'SPSS: full analysis, start to finish (syntax + data files)'], ['study', 'Study setup (attributes, products, settings)']];
 function renderExportParts() { $('expParts').innerHTML = PARTS.map(([k, l]) => `<label style="flex-direction:row;align-items:center;gap:6px;font-weight:500"><input type="checkbox" data-part="${k}" ${['plain', 'predcheck', 'summary', 'coefs', 'importance', 'predictions', 'valsummary'].includes(k) ? 'checked' : ''}> ${esc(l)}</label>`).join(''); }
 $('expAll').onclick = () => document.querySelectorAll('[data-part]').forEach(c => c.checked = true);
 function partRows(k) { const U = expUnits(), F = u => S.fits[u.key];
@@ -1001,7 +1001,7 @@ const S3_MODELS = [
 function loadStudy3() {
   S.study = { product: 'e-reader', attrs: JSON.parse(JSON.stringify(S3_ATTRS)), iterations: 250, seed: 20261124, counterbalance: true };
   S.val = { headers: ['Name'], products: [] }; setValFromCSV(S3_VAL, true);
-  S.tasks = { ...S.tasks, conjoint: true, ranking: true, rankRuns: 100, store: true, storeTrials: 500, storeMode: 'image', cols: 5 };
+  S.tasks = { ...S.tasks, conjoint: true, ranking: true, rankRuns: 250, store: true, storeTrials: 250, storeMode: 'image', cols: 5 };
   S.design = E.pairDesign(S.study.attrs, 500, 20261124); S.fits = {};
   S.projName = 'Study 3 – e-readers (conjoint → ACES storefront)';
   if (!S.models.length || confirmV5(`Replace the ${S.models.length} model(s) on page 4 with the Study 3 lineup (3 OpenAI, 3 Claude, 3 Gemini)?`)) S.models = S3_MODELS.map(m => ({ ...m }));
@@ -1649,7 +1649,7 @@ SPLIT FILE OFF.
 * Utility = each product's conjoint utility (Step 3). A positive, significant B for Utility = the conjoint still predicts choice with page position held constant.
 * Reference: bottom row, last column. Compare B and SE with expected/storefront_position_controlled.csv.
 
-* ---------------- STEP 8. Ranking task (Rotman bot): mean rank and times ranked #1, against the prediction ----------------.
+* ---------------- STEP 8. Observed Preference Program (OPP): mean rank and times ranked #1, against the prediction ----------------.
 GET DATA /TYPE=TXT /FILE='data/ranking_long.csv' /ENCODING='UTF8' /DELIMITERS="," /QUALIFIER='"' /ARRANGEMENT=DELIMITED /FIRSTCASE=2 /VARIABLES=
   RunID A100 RankingRun F8.0 Product A100 RankPos F4.0.
 COMPUTE RankedFirst = (RankPos = 1).
@@ -1994,7 +1994,7 @@ function modelSummaryHTML(a) {
   else if (a.fit) rows.push(`<div class="sumq">Did its conjoint predict what it bought?</div><p class="hint">No storefront trials yet for this model.</p>`);
   if (typeof predCheckHTML === 'function') rows.push(predCheckHTML(a));
   const vr = verdictOf(a.rhoRank);
-  if (vr) rows.push(`<p class="hint">Separate ranking task (the AI ranks all products at once, "Rotman bot"): the predicted order matched those rankings at ρ = ${a.rhoRank.toFixed(2)} (${vr.word.toLowerCase()}).</p>`);
+  if (vr) rows.push(`<p class="hint">Observed Preference Program (OPP: the AI ranks all products at once, ${a.nRank} identical prompts): the predicted order matched the mean ranks at ρ = ${a.rhoRank.toFixed(2)} (${vr.word.toLowerCase()})${a.rRank != null ? `; predicted utility vs mean rank r = ${a.rRank.toFixed(2)}` : ''}.</p>`);
   const notes = [];
   if (a.nRows != null && a.nValid != null && a.nRows > a.nValid) notes.push(`${a.nRows - a.nValid} unclear conjoint answers were left out`);
   if (a.misreadRate) notes.push(`${(100 * a.misreadRate).toFixed(0)}% of storefront trials had a misread card`);
@@ -2324,7 +2324,7 @@ function renderRunLabels() { const put = (btn, html) => { const b = $(btn); if (
 // (Jeff's analysis, Summary and Raw data always show). "Pick individual parts" opens the parts, grouped by bundle.
 const EXPORT_BUNDLES = [
   { id: 'jeff', title: "Jeff's analysis", def: true, always: true,
-    desc: 'The Study 2 format: coefficients, relative importance, product predictions vs actual, model fit and the Rotman bot ranking.',
+    desc: 'The Study 2 format: coefficients, relative importance, product predictions vs actual, model fit and the Observed Preference Program (OPP) rankings.',
     parts: ['coefs', 'importance', 'predictions', 'summary', 'ranking'] },
   { id: 'sum', title: 'Summary', def: true, always: true,
     desc: 'Plain-English summary, whether the prediction worked, and the validation check per model.',
@@ -2370,6 +2370,11 @@ $('expAll').onclick = () => { document.querySelectorAll('#expParts [data-part]')
 function initExportBundles() { const sel = $('expModel'); if (sel && !sel.dataset.bundles) { sel.dataset.bundles = '1'; sel.addEventListener('change', () => renderExportParts()); }
   const st = document.createElement('style'); st.textContent = `.expBundles{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}.expBundle{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:8px;border:1px solid #d8d5ce;border-radius:10px;padding:10px 12px;background:#fafaf7;cursor:pointer;font-weight:400}.expBundle input{margin-top:3px}.expBundle .pill{font-size:11px;background:#e7efe9;color:#2f5d50;border-radius:99px;padding:1px 7px;font-weight:600}`; document.head.appendChild(st);
   renderExportParts(); }
+
+// ---------- v6.0: OPP also reports Pearson r (predicted utility vs mean rank, sign flipped so positive = agreement), as in the paper ----------
+function pearsonR(x, y) { const n = x.length; if (n < 3) return null; const mx = x.reduce((s, v) => s + v, 0) / n, my = y.reduce((s, v) => s + v, 0) / n; let c = 0, vx = 0, vy = 0; for (let i = 0; i < n; i++) { c += (x[i] - mx) * (y[i] - my); vx += (x[i] - mx) ** 2; vy += (y[i] - my) ** 2; } return vx && vy ? c / Math.sqrt(vx * vy) : null; }
+(function () { const _au = analyseUnit; analyseUnit = function (u) { const out = _au(u); if (out && out.pred && out.avgRank) out.rRank = pearsonR(out.pred, out.avgRank.map(v => -v)); return out; };
+  const _pr = partRows; partRows = function (k) { const r = _pr(k); if (k === 'summary') { const U = expUnits(); r.forEach(o => { const u = U.find(x => x.label === o.Run), a = u && S.fits[u.key]; if (o && 'Rho_pred_ranking' in o) { const keys = Object.keys(o), i = keys.indexOf('Rho_pred_ranking'); const v = a?.rRank ?? ''; const e = Object.entries(o); e.splice(i + 1, 0, ['PearsonR_pred_ranking', v]); Object.keys(o).forEach(k2 => delete o[k2]); e.forEach(([k2, v2]) => o[k2] = v2); } }); } return r; }; })();
 
 (async () => { await IDB.open(); const s = await IDB.get('state'); if (s) S = { ...DEFAULT(), ...s }; presets = (await IDB.get('presets')) || {}; try { keys = JSON.parse(localStorage.getItem('conjointLabV5.keys') || '{}'); } catch (e) {} if (S.settings.assistModel === 'openai/gpt-4o-mini') S.settings.assistModel = 'claude-opus-5-5'; S.val.products.forEach(p => { if (p.source) p.source = ''; }); renderPresets(); syncAll(); initHelperSelect(); initV54(); initV54b(); initExportBundles(); verifyInit(); guideInit(); launchInit(); })();
 

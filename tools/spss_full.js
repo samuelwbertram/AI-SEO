@@ -188,7 +188,7 @@ SPLIT FILE OFF.
 * Utility = each product's conjoint utility (Step 3). A positive, significant B for Utility = the conjoint still predicts choice with page position held constant.
 * Reference: bottom row, last column. Compare B and SE with expected/storefront_position_controlled.csv.
 
-* ---------------- STEP 8. Ranking task (Rotman bot): mean rank and times ranked #1, against the prediction ----------------.
+* ---------------- STEP 8. Observed Preference Program (OPP): mean rank and times ranked #1, against the prediction ----------------.
 GET DATA /TYPE=TXT /FILE='data/ranking_long.csv' /ENCODING='UTF8' /DELIMITERS="," /QUALIFIER='"' /ARRANGEMENT=DELIMITED /FIRSTCASE=2 /VARIABLES=
   RunID A100 RankingRun F8.0 Product A100 RankPos F4.0.
 COMPUTE RankedFirst = (RankPos = 1).

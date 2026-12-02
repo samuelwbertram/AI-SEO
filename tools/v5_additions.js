@@ -39,7 +39,7 @@ const S3_MODELS = [
 function loadStudy3() {
   S.study = { product: 'e-reader', attrs: JSON.parse(JSON.stringify(S3_ATTRS)), iterations: 250, seed: 20261124, counterbalance: true };
   S.val = { headers: ['Name'], products: [] }; setValFromCSV(S3_VAL, true);
-  S.tasks = { ...S.tasks, conjoint: true, ranking: true, rankRuns: 100, store: true, storeTrials: 500, storeMode: 'image', cols: 5 };
+  S.tasks = { ...S.tasks, conjoint: true, ranking: true, rankRuns: 250, store: true, storeTrials: 250, storeMode: 'image', cols: 5 };
   S.design = E.pairDesign(S.study.attrs, 500, 20261124); S.fits = {};
   S.projName = 'Study 3 – e-readers (conjoint → ACES storefront)';
   if (!S.models.length || confirmV5(`Replace the ${S.models.length} model(s) on page 4 with the Study 3 lineup (3 OpenAI, 3 Claude, 3 Gemini)?`)) S.models = S3_MODELS.map(m => ({ ...m }));

@@ -1,5 +1,11 @@
 # Changelog
 
+## v6.0 — 2 Dec 2026
+
+- **"Rotman bot" is now the Observed Preference Program (OPP)** everywhere (page 3, Preview, Results, Export, SPSS), as in the paper: the AI ranks all the real products with an identical prompt, again and again; mean ranks and #1 counts are compared with the conjoint's predicted order.
+- **OPP now reports Pearson r as well as Spearman ρ** (predicted utility vs mean rank, sign flipped so positive = agreement), as the paper does. New export column PearsonR_pred_ranking in Model comparison.
+- **Defaults are 250 everywhere** (new studies and the Study 3 preset): 250 conjoint pairs (asked in both orders), 250 OPP rankings, 250 storefront trials. The Study 2 preset uses 250 OPP rankings. All editable.
+
 ## v5.9 — 2 Dec 2026
 
 - **Standard prompt always kept.** Whenever a prioritised or general recommendation prompt is on, a Standard prompt condition (the plain conjoint question) is added back if missing, and it cannot be deleted while it is the only one. All three then appear in Results under the within-model comparison.
