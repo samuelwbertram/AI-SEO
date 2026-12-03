@@ -155,3 +155,9 @@ Not yet carried over from v3: Excel/PDF report export, finding products online f
 ## v6.6 (03 Dec 2026)
 - Brand-name check: page 2 lists any product cell the model sees that contains a brand or product-line word from "Brand and model" (e.g. "With Kobo Stylus 2", "Paperwhite display"); Launch warns and asks before running. Found in the 3 Dec Study 3 test (4 cells). Names themselves were already neutral (P01–P10) and the Brand and model column is never sent.
 - A product column with no values is no longer sent to the model (every product showed "Resolution: undefined").
+
+## v6.7 (03 Dec 2026)
+- OPP product order is shuffled for every ranking (fixed by the design seed, so it can be repeated). The 3 Dec GPT-4o mini run listed P01 first in every one of its identical prompts and ranked it #1 every time; with a 66–73% first-listed lean in the conjoint, that was an order effect. Study 2 legacy mode keeps the old fixed order. The order shown is saved with each ranking and exported (ProductOrderShown).
+- Preview: "B. OPP · ranking 1 (the product order reshuffles each ranking)".
+- Results labels: the headline check says "OPP validation … not the storefront"; the price diagnostic is now "What if price didn't count? (OPP validation, not the storefront)" with a line explaining it; the storefront fold says it is a separate shopping-page test.
+- `tests/v67_test.py`.

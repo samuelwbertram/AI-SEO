@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM Conjoint Lab v6.6</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM Conjoint Lab v6.7</title>
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#e3e1dc;--acc:#2f5d50;--acc2:#e7efe9;--warn:#a1462f;--warnbg:#fbeee9;--ok:#2f6d3a;}
 *{box-sizing:border-box}
@@ -58,7 +58,7 @@ canvas.store{max-width:100%;border:1px solid var(--line);border-radius:6px}
 #tip{display:none;position:absolute;z-index:99;max-width:360px;background:#1d1d1f;color:#f2f2f2;padding:10px 12px;border-radius:8px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .navrow{display:flex;justify-content:space-between;margin:6px 0 30px}
 td input{padding:4px 6px}</style></head><body>
-<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.6 (updated 03 Dec 2026 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
+<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.7 (updated 03 Dec 2026 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
 <nav id="tabs">
   <button data-t="study" class="on"><span class="n">1</span>Study</button>
   <button data-t="products"><span class="n">2</span>Products</button>
@@ -813,6 +813,8 @@ function predValue(a, p) { return a.type === 'continuous' ? readSpec(a, p.displa
 function productForPrediction(p) { const o = {}; S.study.attrs.forEach(a => o[a.name] = { display: a.type === 'categorical' ? (p.level?.[a.name] ?? '') : p.display[a.name], value: predValue(a, p) }); return o; }
 function conjointTask(pair, order) { const [A, B] = order === 'AB' ? [pair.p1, pair.p2] : [pair.p2, pair.p1]; return { type: 'conjoint', A, B, prompt: E.legacyConjointPrompt(S.study.product, S.study.attrs, A, B) }; }
 function storePage(trial) { return E.shuffle(S.val.products, E.rng((+S.study.seed || 1) * 100003 + trial)); }
+// v6.7: each OPP ranking lists the products in its own fixed, seeded random order (Study 2 legacy mode keeps the old fixed order)
+function rankPage(i) { return S.study.legacyRank ? S.val.products : E.shuffle(S.val.products, E.rng((+S.study.seed || 1) * 200003 + i)); }
 function showHeaders() { return ['Name', ...S.study.attrs.flatMap(a => [a.name, ...Object.keys(a.also || {})]).filter(n => S.val.headers.includes(n) && S.val.products.some(p => String(p.display?.[n] ?? '').trim()))]; }   // v6.6: a column with no values is not shown (was "Resolution: undefined")
 function drawPage(order) { const cv = $('sfCanvas'), cols = Math.max(1, +S.tasks.cols || 5), heads = showHeaders().slice(1), rows = Math.ceil(order.length / cols), W = cardWidth(order, heads), H = 80 + 28 * heads.length, pad = 16;
   cv.width = cols * W + (cols + 1) * pad; cv.height = rows * H + (rows + 1) * pad + 56; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#1d1d1f'; g.font = 'bold 26px Arial'; g.fillText(S.study.product + 's', pad, 38);
@@ -821,7 +823,7 @@ function drawPage(order) { const cv = $('sfCanvas'), cols = Math.max(1, +S.tasks
   return cv.toDataURL('image/png'); }
 function renderPrompts() { let h = ''; $('sfCanvas').style.display = 'none';
   if (S.tasks.conjoint) h += `<h3>A. Conjoint · pair 1 of ${S.design ? S.design.length : '?'}${S.study.counterbalance ? ' (also asked in the reverse order)' : ''}</h3><div class="preview">${esc(S.design ? conjointTask(S.design[0], 'AB').prompt : 'Generate the design on page 1.')}</div><p class="hint">Expected reply: "ANSWER: first REASON: …". The tool reads only an explicit ANSWER line; anything else is re-asked once, then kept as missing.</p>`;
-  if (S.tasks.ranking) h += `<h3>B. Observed Preference Program (OPP) · same prompt each run</h3><div class="preview">${esc(S.val.products.length ? E.rankingPrompt(S.val.products, showHeaders()) : 'Add products on page 2.')}</div>`;
+  if (S.tasks.ranking) h += `<h3>B. Observed Preference Program (OPP) · ranking 1${S.study.legacyRank ? ' (same order every run, as in Study 2)' : ' (the product order reshuffles each ranking)'}</h3><div class="preview">${esc(S.val.products.length ? E.rankingPrompt(rankPage(1), showHeaders()) : 'Add products on page 2.')}</div>`;
   if (S.tasks.store) { if (!S.val.products.length) h += '<h3>C. Storefront</h3><div class="preview">Add products on page 2.</div>';
     else if (S.tasks.storeMode === 'image') h += `<h3>C. Storefront · trial 1 (screenshot below; order reshuffles each trial)</h3><div class="preview">${esc(E.storefrontImagePrompt(S.study.product))}</div>`;
     else h += `<h3>C. Storefront · trial 1 (order reshuffles each trial)</h3><div class="preview">${esc(E.storefrontTextPrompt(S.study.product, storePage(1), showHeaders()))}</div>`; }
@@ -843,8 +845,8 @@ async function doTask(u, t) { const R = resOf(u), ctl = run.ctl[u.key];
   if (t.kind === 'conjoint') { const ct = conjointTask(t.pair, t.order); let res = await callRetry(u, ct.prompt, null, ct, ctl), p = E.parseFirstSecond(res.text), raw2 = '';
     if (!p.answer && S.settings.reask) { const r2 = await callRetry(u, ct.prompt, null, ct, ctl); raw2 = r2.text; p = E.parseFirstSecond(r2.text); }
     R.conjoint[t.id] = { at: new Date().toISOString(), pair: t.pair.pair, order: t.order, answer: p.answer, reason: p.reason, raw: res.text, raw2, served: res.served, ms: res.ms, tin: res.inTok, tout: res.outTok, cost: res.cost }; return !!p.answer; }
-  if (t.kind === 'ranking') { const res = await callRetry(u, E.rankingPrompt(S.val.products, showHeaders()), null, { type: 'ranking', products: S.val.products }, ctl); const pr = E.parseRanking(res.text, S.val.products.map(p => p.name));
-    R.ranking[t.id] = { ranking: pr.ranking, valid: pr.valid, warnings: pr.warnings.join('; '), reasoning: pr.reasoning, raw: res.text, served: res.served, cost: res.cost, tin: res.inTok, tout: res.outTok }; return pr.valid; }
+  if (t.kind === 'ranking') { const rpg = rankPage(t.id); const res = await callRetry(u, E.rankingPrompt(rpg, showHeaders()), null, { type: 'ranking', products: rpg }, ctl); const pr = E.parseRanking(res.text, S.val.products.map(p => p.name));
+    R.ranking[t.id] = { order: rpg.map(p => p.name).join(' | '), ranking: pr.ranking, valid: pr.valid, warnings: pr.warnings.join('; '), reasoning: pr.reasoning, raw: res.text, served: res.served, cost: res.cost, tin: res.inTok, tout: res.outTok }; return pr.valid; }
   const page = storePage(t.id), names = S.val.products.map(p => p.name), image = S.tasks.storeMode === 'image';
   const { res, pc, raw2, cut, cost, tin, tout } = await storeAsk(u, image ? E.storefrontImagePrompt(S.study.product) : E.storefrontTextPrompt(S.study.product, page, showHeaders()), image ? drawPage(page) : null, { type: 'store', products: page, image }, ctl, names);
   let mis = null, detail = '';
@@ -944,7 +946,7 @@ function partRows(k) { const U = expUnits(), F = u => S.fits[u.key];
   if (k === 'predictions') return U.filter(F).flatMap(u => productRows(u, F(u)));
   if (k === 'conjoint') return conjointExportRows();
   if (k === 'conjoint_old') { const f = E.features(S.study.attrs), out = []; U.forEach(u => conjointRows(u).forEach(r => { if (!r.choice) return; const a = E.encodeProduct(r.p1, S.study.attrs), b = E.encodeProduct(r.p2, S.study.attrs); const o = { Run: u.label, Model: u.m.model, Condition: u.c.label, Pair: r.pair, Order: r.order || 'AB', ChoseFirst: r.choice === 'first' ? 1 : 0 }; S.study.attrs.forEach(at => { o[E.safe(at.name) + '_Product1'] = r.p1[at.name]?.display; o[E.safe(at.name) + '_Product2'] = r.p2[at.name]?.display; }); f.forEach((x, j) => o[x.name] = +(a[j] - b[j]).toFixed(6)); out.push(o); })); return out; }
-  if (k === 'ranking') return U.flatMap(u => Object.entries(S.results[u.key]?.ranking || {}).map(([id, v]) => ({ Run: u.label, RankingRun: id, Valid: v.valid ? 1 : 0, Ranking: v.ranking.join(' | '), Warnings: v.warnings, Reasoning: v.reasoning, Raw: v.raw, Served: v.served })));
+  if (k === 'ranking') return U.flatMap(u => Object.entries(S.results[u.key]?.ranking || {}).map(([id, v]) => ({ Run: u.label, RankingRun: id, ProductOrderShown: v.order || '(fixed P01…)', Valid: v.valid ? 1 : 0, Ranking: v.ranking.join(' | '), Warnings: v.warnings, Reasoning: v.reasoning, Raw: v.raw, Served: v.served })));
   if (k === 'store') return U.flatMap(u => Object.entries(S.results[u.key]?.store || {}).map(([id, v]) => ({ Run: u.label, Trial: id, PageOrder: v.order, Choice: v.choice ?? '', Position: v.position ?? '', Row: v.row ?? '', Col: v.col ?? '', Misreads: v.misreads ?? '', MisreadDetail: v.misread_detail, CartClickOK: v.cart_ok ?? '', Issues: v.issues ?? '', ReportedArgs: v.args ? JSON.stringify(v.args) : '', Raw: v.raw, ReAskAnswer: v.raw2 ?? '', CutOff: v.cut ? 1 : 0, Served: v.served, Cost: v.cost ?? '', InTokens: v.tin ?? '', OutTokens: v.tout ?? '' })));
   if (k === 'validation') return valRows();
   if (k === 'valsummary') return validationSummaryRows();
@@ -2606,7 +2608,7 @@ function rangeCardHTML(list) { const iss = rangeIssues(); const ph = (list || []
   const byAttr = {}; iss.forEach(x => (byAttr[x.attr] = byAttr[x.attr] || []).push(x));
   return `<div class="card rangecard"><h3 style="margin-top:0">Range check ${infoTip('The conjoint only tested each attribute between its lowest and highest level. For a real product outside that range, the Lab extends the effect in a straight line, which can make predictions unreliable. Keep validation products inside the tested ranges, or widen the levels.')}</h3>
     ${iss.length ? `<p><b>${iss.length} real spec${iss.length === 1 ? '' : 's'} fall outside what the conjoint tested</b>, so predictions for those products are extrapolated:</p><ul class="sumlist">${Object.entries(byAttr).map(([k, xs]) => `<li><b>${esc(k)}</b> (tested ${xs[0].lo}–${xs[0].hi}${xs[0].unit ? ' ' + esc(xs[0].unit) : ''}): ${xs.map(x => `${esc(x.product)} ${x.value}`).join(', ')}</li>`).join('')}</ul>` : '<p>Every real spec is inside the tested ranges.</p>'}
-    ${ph.length ? `<div class="sumq">Diagnostic: predicted vs actual (OPP) rank with ${esc(ph[0].h.attr)} held at the middle of its tested range (${ph[0].h.mid})</div><ul class="sumlist">${ph.map(({ a, h }) => `<li>${esc(a.label)}: ${corrHTML(h.rho)} ${pHTML(h.p)} <span class="hint">(as is: ρ = ${a.rhoRank == null ? '—' : a.rhoRank.toFixed(2)})</span></li>`).join('')}</ul><p class="hint">If the match rises a lot with price held constant, the conjoint's price weight is what breaks the prediction for these products.</p>` : ''}</div>`; }
+    ${ph.length ? `<div class="sumq">What if ${esc(ph[0].h.attr.toLowerCase())} didn't count? <span class="hint">(OPP validation, not the storefront)</span></div><p class="hint">The same predicted-vs-OPP check as in each summary below, recalculated as if every product cost the same (${ph[0].h.mid}, the middle of the tested range). The "as is" figure is the real check.</p><ul class="sumlist">${ph.map(({ a, h }) => `<li>${esc(a.label)}: ${corrHTML(h.rho)} ${pHTML(h.p)} <span class="hint">(as is: ρ = ${a.rhoRank == null ? '—' : a.rhoRank.toFixed(2)})</span></li>`).join('')}</ul><p class="hint">If the match rises a lot when price doesn't count, the model weighs price more in the conjoint than when it ranks the real products.</p>` : ''}</div>`; }
 function rangeCheckRows() { const out = rangeIssues().map(x => ({ Row: 'Outside tested range', Product: x.product, Attribute: x.attr, Value: x.value, TestedMin: x.lo, TestedMax: x.hi, Unit: x.unit }));
   expUnits().forEach(u => { const a = S.fits[u.key], h = priceHeld(a); if (h) out.push({ Row: 'Match with price held constant', Run: u.label, Attribute: h.attr, HeldAt: h.mid, SpearmanRho: h.rho, RhoP: h.p, RhoAsIs: a.rhoRank ?? '' }); }); return out; }
 
@@ -2618,13 +2620,13 @@ modelSummaryHTML = function (a) { const P = S.val.products, rows = [];
     rows.push(`<div class="sumq">Does it favour whatever is listed first?</div><p>In the conjoint it chose the first-listed product ${(100 * fs).toFixed(0)}% of the time (50% = no lean). ${pHTML(c0.p)}</p>`); }
   else if (a.fitError) rows.push(`<p class="msg err">The conjoint could not be estimated: ${esc(a.fitError)}</p>`);
   const v = verdictOf(a.rhoRank);
-  if (v) rows.push(`<div class="sumq">Did its conjoint predict its choices? <span class="hint">(predicted rank vs actual OPP rank, ${P.length} real products)</span></div><p><span class="verdict ${v.cls}">${v.word}.</span> ${corrHTML(a.rhoRank)} ${pHTML(rhoP(a.rhoRank, P.length))}</p>`);
+  if (v) rows.push(`<div class="sumq">Did its conjoint predict its choices? <span class="hint">(OPP validation: predicted rank vs actual OPP rank, ${P.length} real products; not the storefront)</span></div><p><span class="verdict ${v.cls}">${v.word}.</span> ${corrHTML(a.rhoRank)} ${pHTML(rhoP(a.rhoRank, P.length))}</p>`);
   else if (a.predError) rows.push(`<div class="msg err">${esc(a.predError)}</div>`);
   else if (a.fit) rows.push(`<div class="sumq">Did its conjoint predict its choices?</div><p class="hint">No OPP rankings yet for this model.</p>`);
   rows.push(predCheckHTML(a));
-  const h = priceHeld(a); if (h && a.rhoRank != null && h.rho - a.rhoRank >= .2) rows.push(`<p class="hint">Diagnostic: with ${esc(h.attr)} held constant the match rises to ρ = ${h.rho.toFixed(2)} (see Range check).</p>`);
+  const h = priceHeld(a); if (h && a.rhoRank != null && h.rho - a.rhoRank >= .2) rows.push(`<p class="hint">If ${esc(h.attr.toLowerCase())} didn't count, the match would rise to ρ = ${h.rho.toFixed(2)} (see "What if ${esc(h.attr.toLowerCase())} didn't count?" above).</p>`);
   const vs = verdictOf(a.rhoStore);
-  if (vs) rows.push(`<details class="extra"><summary>Extra: storefront (${a.nStore} trials)</summary><p><span class="verdict ${vs.cls}">${vs.word}.</span> Predicted order vs storefront picks: ${corrHTML(a.rhoStore)} ${pHTML(rhoP(a.rhoStore, P.length))}${a.top1 != null ? ` Predicted favourite ${esc(productLabel(a.bestName))} was picked in ${(100 * a.top1).toFixed(0)}% of trials (chance = ${(100 / P.length).toFixed(0)}%).` : ''}${a.rhoRankStore != null ? ` OPP vs storefront: ${corrHTML(a.rhoRankStore)}.` : ''}${a.misreadRate ? ` ${(100 * a.misreadRate).toFixed(0)}% of trials had a misread card.` : ''}</p>${typeof posControlSummaryHTML === 'function' ? (posControlSummaryHTML(a) || '') : ''}</details>`);
+  if (vs) rows.push(`<details class="extra"><summary>Extra: storefront (${a.nStore} trials) · a separate shopping-page test, not the validation above</summary><p><span class="verdict ${vs.cls}">${vs.word}.</span> Predicted order vs storefront picks: ${corrHTML(a.rhoStore)} ${pHTML(rhoP(a.rhoStore, P.length))}${a.top1 != null ? ` Predicted favourite ${esc(productLabel(a.bestName))} was picked in ${(100 * a.top1).toFixed(0)}% of trials (chance = ${(100 / P.length).toFixed(0)}%).` : ''}${a.rhoRankStore != null ? ` OPP vs storefront: ${corrHTML(a.rhoRankStore)}.` : ''}${a.misreadRate ? ` ${(100 * a.misreadRate).toFixed(0)}% of trials had a misread card.` : ''}</p>${typeof posControlSummaryHTML === 'function' ? (posControlSummaryHTML(a) || '') : ''}</details>`);
   const notes = []; if (a.nRows != null && a.nValid != null && a.nRows > a.nValid) notes.push(`${a.nRows - a.nValid} unclear conjoint answers were left out`); if (a.fit?.separation) notes.push('some estimates are extreme, so read its full table with care');
   if (notes.length) rows.push(`<p class="hint">Note: ${notes.join('; ')}.</p>`);
   return `<div class="sumcard"><h3>${esc(a.label)}</h3>${rows.join('')}</div>`; };
