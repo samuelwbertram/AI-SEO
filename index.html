@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM Conjoint Lab v6.10</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM Conjoint Lab v6.11</title>
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#e3e1dc;--acc:#2f5d50;--acc2:#e7efe9;--warn:#a1462f;--warnbg:#fbeee9;--ok:#2f6d3a;}
 *{box-sizing:border-box}
@@ -58,7 +58,7 @@ canvas.store{max-width:100%;border:1px solid var(--line);border-radius:6px}
 #tip{display:none;position:absolute;z-index:99;max-width:360px;background:#1d1d1f;color:#f2f2f2;padding:10px 12px;border-radius:8px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .navrow{display:flex;justify-content:space-between;margin:6px 0 30px}
 td input{padding:4px 6px}</style></head><body>
-<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.10 (updated 03 Dec 2026 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
+<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.11 (updated 03 Dec 2026 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
 <nav id="tabs">
   <button data-t="study" class="on"><span class="n">1</span>Study</button>
   <button data-t="products"><span class="n">2</span>Products</button>
@@ -2126,7 +2126,8 @@ function modelSummaryHTML(a) {
   return `<div class="sumcard"><h3>${esc(a.label)}</h3>${rows.join('')}</div>`; }
 
 function acrossHTML(A) { const W = A.filter(a => a.fit); if (W.length < 2) return '';
-  const one = new Set(W.map(a => a.model)).size === 1, N = one ? 'prompt' : 'model', Ns = N + 's';   // v6.10: one model across its prompts says "prompts", not "models"
+  const one = new Set(W.map(a => a.model)).size === 1, N = one ? 'prompt' : 'model', Ns = N + 's';
+  if (one) return '';   // v6.11: one model across its prompts starts with the standard prompt's summary (no across-prompts card)   // v6.10: one model across its prompts says "prompts", not "models"
   const agree = [], split = [], unclear = [];
   S.study.attrs.forEach(at => { const prs = W.map(a => attrPreference(a.fit, at)), texts = prs.map(p => p.text);
     if (prs.every(p => p.sig) && texts.every(t => t === texts[0])) agree.push(`<li><b>${esc(at.name)}</b>: every ${N} ${esc(texts[0])}</li>`);

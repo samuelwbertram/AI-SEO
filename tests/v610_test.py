@@ -29,7 +29,7 @@ async def main():
         a = next(v for k, v in spss.items() if k.endswith('analysis.sps'))
         check('CORRELATIONS /VARIABLES=rUtility rNegMeanRank' in a and any(k.endswith('expected/opp_check.csv') for k in spss), 'SPSS STEP 8 gives the headline rho and p (positive = match) and expected/opp_check.csv')
         within = await pg.evaluate("() => { resTab = 'within'; renderResults(); return $('resOut').innerText; }")
-        check('which preferences hold across prompts?' in within.lower() and 'every model' not in within.lower(), '"One model, all prompts" talks about prompts, not models')
+        check('which preferences hold across' not in within.lower() and within.lower().split('standard prompt')[0].count('prioritised') == 0, '"One model, all prompts" starts with the standard prompt (no across-prompts card)')
         d = Path(tempfile.mkdtemp())
         for n, t in files: f = d / n; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(t, encoding='utf-8')
         pack = d / 'verification_pack'

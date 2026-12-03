@@ -1,5 +1,8 @@
 # Changelog
 
+## v6.11 — 3 Dec 2026
+- "One model, all prompts" no longer opens with a "which preferences hold across prompts" card; it starts with the standard prompt's summary, then the other prompts. Compare models keeps its across-models card.
+
 ## v6.10 — 3 Dec 2026
 - **Verification pack, Check D** (Python, R and SPSS): the headline OPP result is now checked outside the tool. D1 mean OPP rank and times ranked #1 from the raw rankings; D2 each real product's predicted utility and rank from your own re-fit; D3 Spearman's ρ (predicted vs actual OPP rank) and Pearson's r with their p-values; D4 relative importance of every attribute; D5 the prompt comparison (z test of every weight and the change in importance between prompts). SPSS covers D1 to D3. New pack files: data/opp_rankings.csv, data/products_by_run.csv, tool_results/opp_products.csv, opp_summary.csv, importance.csv, prompt_comparison_terms.csv, prompt_comparison_importance.csv.
 - **SPSS STEP 8** (full SPSS export) now reports the headline numbers as the tool does: Spearman's ρ between predicted utility and minus the mean OPP rank (positive = the prediction matched) and Pearson's r, each with its two-tailed p, plus predicted vs actual rank per product. New expected/opp_check.csv to compare against.
