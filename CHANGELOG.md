@@ -161,3 +161,6 @@ Not yet carried over from v3: Excel/PDF report export, finding products online f
 - Preview: "B. OPP · ranking 1 (the product order reshuffles each ranking)".
 - Results labels: the headline check says "OPP validation … not the storefront"; the price diagnostic is now "What if price didn't count? (OPP validation, not the storefront)" with a line explaining it; the storefront fold says it is a separate shopping-page test.
 - `tests/v67_test.py`.
+
+## v6.8 (03 Dec 2026)
+- Results summary: the "What if price didn't count?" check (range check) now sits at the end, after the per-prompt summaries, so the main OPP validation result comes first.

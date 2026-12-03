@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM Conjoint Lab v6.7</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM Conjoint Lab v6.8</title>
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#e3e1dc;--acc:#2f5d50;--acc2:#e7efe9;--warn:#a1462f;--warnbg:#fbeee9;--ok:#2f6d3a;}
 *{box-sizing:border-box}
@@ -58,7 +58,7 @@ canvas.store{max-width:100%;border:1px solid var(--line);border-radius:6px}
 #tip{display:none;position:absolute;z-index:99;max-width:360px;background:#1d1d1f;color:#f2f2f2;padding:10px 12px;border-radius:8px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .navrow{display:flex;justify-content:space-between;margin:6px 0 30px}
 td input{padding:4px 6px}</style></head><body>
-<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.7 (updated 03 Dec 2026 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
+<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.8 (updated 03 Dec 2026 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
 <nav id="tabs">
   <button data-t="study" class="on"><span class="n">1</span>Study</button>
   <button data-t="products"><span class="n">2</span>Products</button>
@@ -2624,7 +2624,7 @@ modelSummaryHTML = function (a) { const P = S.val.products, rows = [];
   else if (a.predError) rows.push(`<div class="msg err">${esc(a.predError)}</div>`);
   else if (a.fit) rows.push(`<div class="sumq">Did its conjoint predict its choices?</div><p class="hint">No OPP rankings yet for this model.</p>`);
   rows.push(predCheckHTML(a));
-  const h = priceHeld(a); if (h && a.rhoRank != null && h.rho - a.rhoRank >= .2) rows.push(`<p class="hint">If ${esc(h.attr.toLowerCase())} didn't count, the match would rise to ρ = ${h.rho.toFixed(2)} (see "What if ${esc(h.attr.toLowerCase())} didn't count?" above).</p>`);
+  const h = priceHeld(a); if (h && a.rhoRank != null && h.rho - a.rhoRank >= .2) rows.push(`<p class="hint">If ${esc(h.attr.toLowerCase())} didn't count, the match would rise to ρ = ${h.rho.toFixed(2)} (see "What if ${esc(h.attr.toLowerCase())} didn't count?" at the end).</p>`);
   const vs = verdictOf(a.rhoStore);
   if (vs) rows.push(`<details class="extra"><summary>Extra: storefront (${a.nStore} trials) · a separate shopping-page test, not the validation above</summary><p><span class="verdict ${vs.cls}">${vs.word}.</span> Predicted order vs storefront picks: ${corrHTML(a.rhoStore)} ${pHTML(rhoP(a.rhoStore, P.length))}${a.top1 != null ? ` Predicted favourite ${esc(productLabel(a.bestName))} was picked in ${(100 * a.top1).toFixed(0)}% of trials (chance = ${(100 / P.length).toFixed(0)}%).` : ''}${a.rhoRankStore != null ? ` OPP vs storefront: ${corrHTML(a.rhoRankStore)}.` : ''}${a.misreadRate ? ` ${(100 * a.misreadRate).toFixed(0)}% of trials had a misread card.` : ''}</p>${typeof posControlSummaryHTML === 'function' ? (posControlSummaryHTML(a) || '') : ''}</details>`);
   const notes = []; if (a.nRows != null && a.nValid != null && a.nRows > a.nValid) notes.push(`${a.nRows - a.nValid} unclear conjoint answers were left out`); if (a.fit?.separation) notes.push('some estimates are extreme, so read its full table with care');
@@ -2632,7 +2632,7 @@ modelSummaryHTML = function (a) { const P = S.val.products, rows = [];
   return `<div class="sumcard"><h3>${esc(a.label)}</h3>${rows.join('')}</div>`; };
 summaryHTML = function (A, title) { if (!A.length) return '';
   return withPromptInfo(`<div class="card summary"><h2>${esc(title)}</h2><p class="hint">Plain-English summary, written from the numbers below by fixed rules (no AI). The main check is <b>predicted rank vs actual rank in the OPP</b> (the model ranking the real products). Correlations (ρ, r) run from −1 to +1 and are shown with a bar; p-values are shown separately and are significant below .05. Verdicts use ρ: .70 or more = Yes, strongly; .40 to .69 = Partly; below .40 = No.</p>
-    ${rangeCardHTML(A)}${acrossHTML(A)}<div class="sumgrid">${A.map(modelSummaryHTML).join('')}</div></div>`); };
+    ${acrossHTML(A)}<div class="sumgrid">${A.map(modelSummaryHTML).join('')}</div>${rangeCardHTML(A)}</div>`); };
 
 // full tables: OPP first, storefront labelled as extra, correlations and p apart
 (function () { const _ro = renderOne; renderOne = function (a) { let h = _ro(a);
