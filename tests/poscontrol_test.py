@@ -25,7 +25,7 @@ async def main():
         r = await pg.evaluate("""() => { document.getElementById('analyseAll').click(); showTab('results'); renderResults();
           const A = Object.values(S.fits).filter(a => a.posctl), c = A[0]?.posctl;
           return { n: A.length, err: c?.error || '', utilB: c?.full?.terms?.[0]?.B, utilP: c?.full?.terms?.[0]?.p, hit: [c?.hitBase, c?.hitFull],
-            summary: document.querySelector('#resOut .summary')?.innerText || '', full: (() => { resTab = 'one'; renderResults(); return document.getElementById('resOut').innerHTML; })(),
+            summary: document.querySelector('#resOut .summary')?.textContent || '', full: (() => { resTab = 'one'; renderResults(); return document.getElementById('resOut').innerHTML; })(),
             rows: partRows('posctl').length, parts: PARTS.map(x => x[0]), sps: spssPack().find(f => f[0] === 'spss/analysis.sps')[1].includes('STEP 7b'),
             files: spssPack().map(f => f[0]) }; }""")
         print('models with the test:', r['n'], '| utility B', r['utilB'], 'p', r['utilP'], '| hit', r['hit'], r['err'])

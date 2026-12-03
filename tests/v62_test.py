@@ -44,9 +44,9 @@ async def main():
         await pg.evaluate("async () => { showTab('run'); await runValidation(); $('startAll').click(); await new Promise(r => setTimeout(r, 300)); while (run.active) await new Promise(r => setTimeout(r, 300)); $('analyseAll').click(); showTab('results'); }")
         r = await pg.evaluate("""() => { const tabs = [...document.querySelectorAll('#resTabs button')].map(b => b.textContent); const out = {};
           for (const t of ['summary', 'one', 'models', 'prompts', 'within']) { document.querySelector(`[data-rt=${t}]`).click(); const h = $('resOut').innerHTML; out[t] = { promptTable: h.includes('class="promptcmp"'), help: h.includes('What this comparison shows'), coef: h.includes('Variables in the equation'), len: h.length }; }
-          document.querySelector('[data-rt=prompts]').click(); const t = document.querySelector('.promptcmp'); return { tabs, out, head: t ? [...t.rows[0].cells].map(c => c.textContent) : [], star: t ? t.rows[1].cells[0].textContent : '', bars: document.querySelectorAll('.pbar').length, up: document.querySelectorAll('.promptcmp td.chg.up').length }; }""")
+          document.querySelector('[data-rt=prompts]').click(); const t = document.querySelector('.promptcmp'); return { tabs, out, head: t ? [...t.rows[0].cells].map(c => c.textContent.replace(/i$/, '')) : [], star: t ? t.rows[1].cells[0].textContent : '', bars: document.querySelectorAll('.pbar').length, up: document.querySelectorAll('.promptcmp td.chg.up').length }; }""")
         print(r)
-        check(r['tabs'] == ['Summary', 'One model', 'Compare models', 'Compare prompts', 'One model, all prompts'], 'Results tabs present')
+        check(r['tabs'][:5] == ['Summary', 'One model', 'Compare models', 'Compare prompts', 'One model, all prompts'], 'Results tabs present')
         o = r['out']
         check(not o['summary']['promptTable'] and not o['models']['promptTable'] and o['prompts']['promptTable'], 'Each tab shows only its own section (prompt table only under Compare prompts)')
         check(o['models']['help'] and not o['summary']['help'], 'Compare models explains what each part shows')

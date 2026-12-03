@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM Conjoint Lab v6.4</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM Conjoint Lab v6.5</title>
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#e3e1dc;--acc:#2f5d50;--acc2:#e7efe9;--warn:#a1462f;--warnbg:#fbeee9;--ok:#2f6d3a;}
 *{box-sizing:border-box}
@@ -58,7 +58,7 @@ canvas.store{max-width:100%;border:1px solid var(--line);border-radius:6px}
 #tip{display:none;position:absolute;z-index:99;max-width:360px;background:#1d1d1f;color:#f2f2f2;padding:10px 12px;border-radius:8px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .navrow{display:flex;justify-content:space-between;margin:6px 0 30px}
 td input{padding:4px 6px}</style></head><body>
-<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.4 (updated 03 Dec 2026 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
+<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.5 (updated 03 Dec 2026 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
 <nav id="tabs">
   <button data-t="study" class="on"><span class="n">1</span>Study</button>
   <button data-t="products"><span class="n">2</span>Products</button>
@@ -927,14 +927,14 @@ function renderCompare(A, title) { if (!A.length) return '<p class="hint">Nothin
   let h = `<div class="card"><h2>${esc(title)}</h2><div class="scroll" style="max-height:none"><table><tr><th>Run</th><th class="num">Answered pairs</th><th class="num">Chose first</th><th class="num">Constant (p)</th><th class="num">Nagelkerke R²</th><th class="num">ρ predicted vs ranking</th><th class="num">ρ predicted vs storefront</th><th class="num">Predicted best picked</th><th class="num">Misread trials</th></tr>` +
     A.map(a => `<tr><td><b>${esc(a.label)}</b></td><td class="num">${a.fit ? a.fit.n : '—'}</td><td class="num">${a.fit ? (100 * a.fit.firstShare).toFixed(1) + '%' : ''}</td><td class="num">${a.fit ? fmt(a.fit.coefs[0].B, 2) + ' (' + fmtP(a.fit.coefs[0].p) + ')' : ''}</td><td class="num">${a.fit ? fmt(a.fit.nagelkerke) : ''}</td><td class="num">${a.rhoRank == null ? '—' : fmt(a.rhoRank, 2)}</td><td class="num">${a.rhoStore == null ? '—' : fmt(a.rhoStore, 2)}</td><td class="num">${a.top1 == null ? '—' : (100 * a.top1).toFixed(0) + '%'}</td><td class="num">${a.misreadRate == null ? '—' : (100 * a.misreadRate).toFixed(0) + '%'}</td></tr>`).join('') + '</table></div></div>';
   if (withFit.length) { const terms = withFit[0].fit.coefs.map(c => c.term);
-    h += `<div class="card"><h2>Coefficients side by side</h2><p class="hint">B with significance (* p&lt;.05, ** p&lt;.01, *** p&lt;.001). "Holds in" = same sign and p &lt; .05 in every run shown: the simplest test of generalisability.</p><div class="scroll" style="max-height:none"><table><tr><th>Term</th>${withFit.map(a => `<th class="num">${esc(a.label)}</th>`).join('')}<th class="num">Holds in</th></tr>` +
-      terms.map((t, j) => { const cs = withFit.map(a => a.fit.coefs[j]); const pos = cs.filter(c => c && c.p < .05 && c.B > 0).length, neg = cs.filter(c => c && c.p < .05 && c.B < 0).length; return `<tr><td>${esc(t)}</td>${cs.map(c => `<td class="num">${c ? fmt(c.B, 3) + stars(c.p) : ''}</td>`).join('')}<td class="num"><b>${pos === cs.length ? '+ ' + pos + '/' + cs.length : neg === cs.length ? '− ' + neg + '/' + cs.length : Math.max(pos, neg) + '/' + cs.length}</b></td></tr>`; }).join('') + '</table></div></div>';
+    h += `<div class="card"><h2>Coefficients side by side</h2><p class="hint">B with significance (* p&lt;.05, ** p&lt;.01, *** p&lt;.001). <b>Agree?</b> asks: does every run shown push this attribute the same way, and is it significant (p &lt; .05) in each? “All 3 ↑” = all 3 runs like more of it; “All 3 ↓” = all 3 runs like less of it; “2 of 3” = only 2 runs show it clearly.</p><div class="scroll" style="max-height:none"><table><tr><th>Term</th>${withFit.map(a => `<th class="num">${esc(a.label)}</th>`).join('')}<th class="num">Agree? <span class="info" data-tip="Does every run shown push this attribute the same way, and is it significant (p &lt; .05) in each? All 3 ↑ = every run likes more of it. All 3 ↓ = every run likes less of it. 2 of 3 = only 2 runs show a clear effect in the same direction.">i</span></th></tr>` +
+      terms.map((t, j) => { const cs = withFit.map(a => a.fit.coefs[j]); const pos = cs.filter(c => c && c.p < .05 && c.B > 0).length, neg = cs.filter(c => c && c.p < .05 && c.B < 0).length; return `<tr><td>${esc(t)}</td>${cs.map(c => `<td class="num">${c ? fmt(c.B, 3) + stars(c.p) : ''}</td>`).join('')}<td class="num"><b>${pos === cs.length ? 'All ' + pos + ' ↑' : neg === cs.length ? 'All ' + neg + ' ↓' : Math.max(pos, neg) + ' of ' + cs.length}</b></td></tr>`; }).join('') + '</table></div></div>';
     h += `<div class="card"><h2>Relative importance (%)</h2><div class="scroll" style="max-height:none"><table><tr><th>Attribute</th>${withFit.map(a => `<th class="num">${esc(a.label)}</th>`).join('')}<th class="num">Mean</th></tr>` + S.study.attrs.map(at => { const v = withFit.map(a => (a.fit.importance.find(x => x.attr === at.name) || { pct: NaN }).pct); return `<tr><td>${esc(at.name)}</td>${v.map(x => `<td class="num">${fmt(x, 1)}</td>`).join('')}<td class="num"><b>${fmt(v.reduce((s, x) => s + x, 0) / v.length, 1)}</b></td></tr>`; }).join('') + '</table></div></div>';
     if (withFit.length > 1 && withFit.every(a => a.pred)) h += `<div class="card"><h2>Do runs share preferences? (ρ between predicted product orders)</h2><table><tr><th></th>${withFit.map(a => `<th class="num">${esc(a.label)}</th>`).join('')}</tr>${withFit.map(a => `<tr><td><b>${esc(a.label)}</b></td>${withFit.map(b => `<td class="num">${E.spearman(a.pred, b.pred).toFixed(2)}</td>`).join('')}</tr>`).join('')}</table></div>`; }
   return h; }
 
 // ================= 8 EXPORT & DATA =================
-const PARTS = [['plain', 'Plain-English summary'], ['predcheck', 'Did the prediction work (predicted vs actual storefront rank)'], ['summary', 'Model comparison (fit and prediction per run)'], ['holds', 'Coefficients side by side with Holds in'], ['similarity', 'Do models share preferences (rho matrix)'], ['positions', 'Storefront picks by page position'], ['clogit', 'Storefront position model (conditional logit)'], ['posctl', 'Position-controlled test (prediction + page position)'], ['briefsum', 'Shopper briefs: summary per brief'], ['briefs', 'Shopper briefs: importance shift per attribute'], ['briefw', 'Shopper briefs: weights (B) baseline vs brief'], ['valsummary', 'Validation check: results per model'], ['coefs', 'Coefficients'], ['importance', 'Relative importance'], ['predictions', 'Product predictions vs actual'], ['conjoint', 'Conjoint data (long, SPSS/R-ready)'], ['ranking', 'Observed Preference Program (OPP) rankings, separate from the storefront'], ['store', 'Storefront trials'], ['validation', 'Validation check: every answer'], ['spss', 'SPSS: full analysis, start to finish (syntax + data files)'], ['study', 'Study setup (attributes, products, settings)']];
+const PARTS = [['plain', 'Plain-English summary'], ['predcheck', 'Did the prediction work (predicted rank vs actual OPP rank)'], ['predcheckstore', 'Extra: predicted rank vs storefront rank'], ['rangecheck', 'Range check: validation specs outside the tested ranges, and match with price held constant'], ['summary', 'Model comparison (fit and prediction per run)'], ['holds', 'Coefficients side by side, with Agree? (same direction and significant in every run)'], ['similarity', 'Do models share preferences (rho matrix)'], ['positions', 'Storefront picks by page position'], ['clogit', 'Storefront position model (conditional logit)'], ['posctl', 'Position-controlled test (prediction + page position)'], ['briefsum', 'Shopper briefs: summary per brief'], ['briefs', 'Shopper briefs: importance shift per attribute'], ['briefw', 'Shopper briefs: weights (B) baseline vs brief'], ['valsummary', 'Validation check: results per model'], ['coefs', 'Coefficients'], ['importance', 'Relative importance'], ['predictions', 'Product predictions vs actual'], ['conjoint', 'Conjoint data (long, SPSS/R-ready)'], ['ranking', 'Observed Preference Program (OPP) rankings, separate from the storefront'], ['store', 'Storefront trials'], ['validation', 'Validation check: every answer'], ['spss', 'SPSS: full analysis, start to finish (syntax + data files)'], ['study', 'Study setup (attributes, products, settings)']];
 function renderExportParts() { $('expParts').innerHTML = PARTS.map(([k, l]) => `<label style="flex-direction:row;align-items:center;gap:6px;font-weight:500"><input type="checkbox" data-part="${k}" ${['plain', 'predcheck', 'summary', 'coefs', 'importance', 'predictions', 'valsummary'].includes(k) ? 'checked' : ''}> ${esc(l)}</label>`).join(''); }
 $('expAll').onclick = () => document.querySelectorAll('[data-part]').forEach(c => c.checked = true);
 function partRows(k) { const U = expUnits(), F = u => S.fits[u.key];
@@ -950,6 +950,8 @@ function partRows(k) { const U = expUnits(), F = u => S.fits[u.key];
   if (k === 'valsummary') return validationSummaryRows();
   if (k === 'plain') return plainRows();
   if (k === 'predcheck') return predCheckRows();
+  if (k === 'predcheckstore') return predCheckStoreRows();
+  if (k === 'rangecheck') return rangeCheckRows();
   if (k === 'holds') return holdsRows();
   if (k === 'similarity') return similarityRows();
   if (k === 'positions') return positionRows();
@@ -1794,7 +1796,8 @@ function renderExpModel() { const el = $('expModel'); if (!el) return; const cur
 function plainRows() { const A = expUnits().map(u => S.fits[u.key]).filter(Boolean), out = [];
   A.forEach(a => { if (a.fit) { topAttrs(a.fit, 3).forEach((t, i) => { const at = S.study.attrs.find(x => x.name === t.attr); out.push({ Run: a.label, Question: 'What it cares about most', Rank: i + 1, Attribute: t.attr, ImportancePct: +t.pct.toFixed(2), Answer: at ? attrPreference(a.fit, at).text : '' }); });
       out.push({ Run: a.label, Question: 'Does it favour whatever is listed first?', Rank: '', Attribute: '', ImportancePct: '', Answer: `Chose the first-listed product ${(100 * a.fit.firstShare).toFixed(1)}% (constant p ${a.fit.coefs[0].p < .001 ? '< .001' : '= ' + a.fit.coefs[0].p.toFixed(3)})` }); }
-    const v = verdictOf(a.rhoStore); if (v) out.push({ Run: a.label, Question: 'Did its conjoint predict what it bought?', Rank: '', Attribute: '', ImportancePct: '', Answer: `${v.word} (rho = ${a.rhoStore.toFixed(3)}; predicted favourite ${a.bestName} picked in ${(100 * a.top1).toFixed(1)}% of ${a.nStore} trials)` }); });
+    const v = verdictOf(a.rhoRank); if (v) out.push({ Run: a.label, Question: 'Did its conjoint predict its choices? (predicted rank vs actual OPP rank)', Rank: '', Attribute: '', ImportancePct: '', Answer: `${v.word} (Spearman rho = ${a.rhoRank.toFixed(3)}, ${pTxt(rhoP(a.rhoRank, S.val.products.length))}, ${S.val.products.length} products, ${a.nRank} OPP rankings)` });
+    const vs = verdictOf(a.rhoStore); if (vs) out.push({ Run: a.label, Question: 'Extra: did it predict the storefront picks?', Rank: '', Attribute: '', ImportancePct: '', Answer: `${vs.word} (rho = ${a.rhoStore.toFixed(3)}; predicted favourite ${a.bestName} picked in ${(100 * a.top1).toFixed(1)}% of ${a.nStore} trials)` }); });
   const W = A.filter(a => a.fit); if (W.length > 1) S.study.attrs.forEach(at => { const prs = W.map(a => attrPreference(a.fit, at)), t = prs.map(p => p.text);
     out.push({ Run: 'All models shown', Question: 'Holds across models?', Rank: '', Attribute: at.name, ImportancePct: '', Answer: prs.every(p => p.sig) && t.every(x => x === t[0]) ? 'Same in every model: ' + t[0] : W.map((a, i) => `${a.label}: ${t[i]}`).join('; ') }); });
   return out; }
@@ -2473,7 +2476,7 @@ const stdCond = () => S.conditions.find(c => !hasBrief(c) && !c.briefOn && !isGe
 const hasPromptConds = () => S.conditions.some(c => hasBrief(c) || isGeneral(c));
 const MODEL_PARTS_HELP = `<div class="card"><h3 style="margin-top:0">What this comparison shows</h3><ul class="hint" style="margin:0">
   <li><b>Summary cards:</b> for each model, which attributes clearly push its choices and whether its conjoint predicted its OPP rankings and storefront picks.</li>
-  <li><b>Coefficients side by side:</b> each attribute's effect (B) in each model; bold = clear effect (p &lt; .05). "Holds in" counts the models where the effect points the same way and is clear.</li>
+  <li><b>Coefficients side by side:</b> each attribute's effect (B) in each model; bold = clear effect (p &lt; .05). <b>Agree?</b> asks whether every model pushes the attribute the same way and is significant (p &lt; .05): “All 3 ↑” = all 3 like more of it, “All 3 ↓” = all 3 like less of it, “2 of 3” = only 2 show it clearly.</li>
   <li><b>Relative importance:</b> each attribute's share of the model's decision (%), so models can be compared on the same scale.</li>
   <li><b>Do runs share preferences?</b> Spearman ρ between two models' predicted orders of the real products; near 1 = they would rank the products the same way.</li></ul></div>`;
 function impOf(u) { const f = u && S.fits[u.key]?.fit; return f ? Object.fromEntries(f.importance.map(x => [x.attr, x.pct])) : null; }
@@ -2536,6 +2539,131 @@ $('analyseAll').onclick = () => { const errs = [], warns = [];
   const n = Object.keys(S.fits || {}).length; const lines = [...errs.map(x => '✕ ' + x), ...warns.map(x => '⚠ ' + x)];
   $('resMsg').innerHTML = (lines.length ? `<div class="msg ${errs.length ? 'err' : 'warn'}" style="white-space:pre-wrap">${esc(lines.join('\n'))}</div>` : '') + `<div class="msg ok">Analysed ${n} run${n === 1 ? '' : 's'} at ${new Date().toLocaleTimeString()}.${errs.length ? ' Parts with errors are left out; everything else is below.' : ''}</div>`; };
 (function () { const st = document.createElement('style'); st.textContent = '.msg.warn{background:#fff6e0;border-color:#e0b04a;color:#7a5200}'; document.head.appendChild(st); })();
+
+
+// ================= v6.5: prompt text in ⓘ, OPP is the headline check (storefront = extra), correlations vs p-values shown apart,
+// "Agree?" column renamed, All details tab (every export table), range check + match with price held constant =================
+
+// ---- statistics helpers: two-tailed p for a correlation (t test, df = n − 2) ----
+function betacf(a, b, x) { let c = 1, d = 1 - (a + b) * x / (a + 1); if (Math.abs(d) < 1e-30) d = 1e-30; d = 1 / d; let h = d;
+  for (let m = 1; m <= 200; m++) { const m2 = 2 * m; let aa = m * (b - m) * x / ((a - 1 + m2) * (a + m2)); d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30; c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1 / d; h *= d * c;
+    aa = -(a + m) * (a + b + m) * x / ((a + m2) * (a + 1 + m2)); d = 1 + aa * d; if (Math.abs(d) < 1e-30) d = 1e-30; c = 1 + aa / c; if (Math.abs(c) < 1e-30) c = 1e-30; d = 1 / d; const del = d * c; h *= del; if (Math.abs(del - 1) < 3e-12) break; } return h; }
+function lgamma(z) { const g = [76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155, 0.1208650973866179e-2, -0.5395239384953e-5]; let x = z, y = z, t = x + 5.5; t -= (x + .5) * Math.log(t); let s = 1.000000000190015; for (const c of g) s += c / ++y; return -t + Math.log(2.5066282746310005 * s / x); }
+function ibeta(x, a, b) { if (x <= 0) return 0; if (x >= 1) return 1; const bt = Math.exp(lgamma(a + b) - lgamma(a) - lgamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+  return x < (a + 1) / (a + b + 2) ? bt * betacf(a, b, x) / a : 1 - bt * betacf(b, a, 1 - x) / b; }
+function rhoP(r, n) { if (r == null || isNaN(r) || n < 4) return NaN; if (Math.abs(r) >= 1) return 0; const df = n - 2, t = r * Math.sqrt(df / (1 - r * r)); return ibeta(df / (df + t * t), df / 2, .5); }
+const corrWord = r => { const x = Math.abs(r); return x >= .7 ? 'strong' : x >= .4 ? 'moderate' : x >= .2 ? 'weak' : 'little or none'; };
+// a correlation: number + strength word + a −1…+1 bar (looks nothing like a p-value)
+function corrHTML(r, kind = 'ρ') { if (r == null || isNaN(r)) return '<span class="hint">—</span>'; const pos = 50 + 50 * Math.max(-1, Math.min(1, r)), cls = r >= .4 ? 'g' : r <= -.2 ? 'r' : 'y';
+  return `<span class="corr" title="Correlation from −1 (opposite order) through 0 (no relation) to +1 (same order)"><span class="cscale"><span class="c0"></span><span class="cdot ${cls}" style="left:${pos}%"></span></span> <b>${kind} = ${r.toFixed(2)}</b> <em>${r < 0 ? 'negative, ' : ''}${corrWord(r)}</em></span>`; }
+// a p-value: shown as a separate tag that says plainly whether it is below .05
+function pHTML(p) { if (p == null || isNaN(p)) return ''; return `<span class="pv ${p < .05 ? 'sig' : 'ns'}">${pTxt(p)} · ${p < .05 ? 'significant (below .05)' : 'not significant (.05 or above)'}</span>`; }
+
+// ---- 1. the exact prompt behind each condition, in an ⓘ ----
+function promptTip(c) { if (!c) return ''; const d = S.design?.[0]; const q = d ? conjointTask(d, 'AB').prompt : `I'd like you to compare 2 ${S.study.product || 'product'}s…`;
+  const added = hasBrief(c) ? `Added before every conjoint question and the OPP ranking question:\n“${String(c.brief).trim()}”${c.briefStore ? '\n(also added to the storefront)' : ''}` : 'No added text: the model gets only the standard question.';
+  return `${c.label}\n\n${added}\n\nStandard conjoint question (pair 1):\n${q.slice(0, 600)}${q.length > 600 ? '…' : ''}`; }
+const infoTip = t => `<span class="info" data-tip="${esc(t)}">i</span>`;
+function condOfLabel(lbl) { return S.conditions.find(c => lbl === c.label || String(lbl).endsWith(' · ' + c.label)); }
+function withPromptInfo(html) { if (!html) return html; let h = html;
+  S.conditions.slice().sort((x, y) => y.label.length - x.label.length).forEach(c => { const lab = esc(c.label), re = new RegExp(lab.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=(?:</b>)?\\s*</(?:h2|h3|b|td|th)>)', 'g');
+    h = h.replace(re, m => m + infoTip(promptTip(c))); });
+  return h; }
+document.addEventListener('click', e => { const i = e.target.closest('.info'); const tip = $('tip'); if (!i || !tip) return; tip.textContent = i.dataset.tip; tip.style.display = 'block'; tip.style.whiteSpace = 'pre-wrap'; const r = i.getBoundingClientRect(); tip.style.left = Math.max(4, Math.min(window.innerWidth - 340, r.left)) + 'px'; tip.style.top = (r.bottom + window.scrollY + 6) + 'px'; });
+
+// ---- 2. headline check: predicted rank vs actual OPP rank on the real products; storefront = extra ----
+function predCheckOPP(a) { if (!a?.pred || !a?.avgRank) return null; const P = S.val.products, K = P.length;
+  const pr = E.ranks(a.pred, true), ar = E.ranks(a.avgRank.map(v => -v), true);
+  const rows = P.map((p, i) => ({ product: p.name, brand: p.display?.['Brand and model'] || '', pred: pr[i], actual: ar[i], mean: a.avgRank[i], first: a.firstCount?.[i] ?? 0, match: pr[i] === ar[i], near: Math.abs(pr[i] - ar[i]) <= 1 })).sort((x, y) => x.pred - y.pred);
+  const topPred = rows[0], topActual = rows.slice().sort((x, y) => x.actual - y.actual)[0], lastPred = rows[K - 1], lastActual = rows.slice().sort((x, y) => y.actual - x.actual)[0];
+  const top3p = new Set(rows.filter(r => r.pred <= 3).map(r => r.product));
+  return { rows, K, n: a.nRank, rho: a.rhoRank, p: rhoP(a.rhoRank, K), r: a.rRank, pr: rhoP(a.rRank, K), exact: rows.filter(r => r.match).length, near: rows.filter(r => r.near).length,
+    topHit: topPred.actual === 1, topPred, topActual, lastHit: lastPred.actual === K, lastPred, lastActual, top3: rows.filter(r => r.actual <= 3 && top3p.has(r.product)).length }; }
+predCheckHTML = function (a) { const c = predCheckOPP(a); if (!c) return '';
+  const yn = b => b ? '<b class="ok">✓ yes</b>' : '<b class="no">✕ no</b>';
+  return `<div class="sumq">Predicted rank vs actual rank (OPP: the model ranked the ${c.K} real products ${c.n} times)</div>
+    <ul class="sumlist"><li>Rank match over all products: ${corrHTML(c.rho)} ${pHTML(c.p)}</li>${c.r != null ? `<li>Predicted utility vs mean OPP rank: ${corrHTML(c.r, 'r')} ${pHTML(c.pr)}</li>` : ''}
+      <li>Predicted favourite ${esc(c.topPred.product)} was the model's actual #1: ${yn(c.topHit)}${c.topHit ? '' : ` (actual #1: ${esc(c.topActual.product)})`}</li>
+      <li>Predicted top 3 in the actual top 3: <b>${c.top3} of 3</b> · exact rank matches: <b>${c.exact} of ${c.K}</b> · within one place: <b>${c.near} of ${c.K}</b></li>
+      <li>Predicted last (${esc(c.lastPred.product)}) was actually last: ${yn(c.lastHit)}</li></ul>
+    <table class="predcheck"><tr><th>Product</th><th class="num">Predicted rank</th><th class="num">Actual rank (OPP)</th><th class="num">Mean OPP rank</th><th class="num">Ranked #1</th><th></th></tr>${c.rows.map(r => `<tr><td>${esc(r.product)}${r.brand ? ' <span class="hint">' + esc(r.brand) + '</span>' : ''}</td><td class="num">${r.pred}</td><td class="num">${r.actual}</td><td class="num">${fmt(r.mean, 2)}</td><td class="num">${r.first} of ${c.n}</td><td>${r.match ? '✓ exact' : r.near ? '≈ within 1' : ''}</td></tr>`).join('')}</table>
+    <p class="hint">Predicted rank = order of the products' utilities from this model's conjoint, using their real specs (page 2). Actual rank = order of the model's mean rank across the ${c.n} OPP rankings.</p>`; };
+predCheckRows = function () { const out = []; expUnits().forEach(u => { const c = predCheckOPP(S.fits[u.key]); if (!c) return;
+  out.push({ Run: u.label, Row: 'Summary', OPPRankings: c.n, SpearmanRho: c.rho, RhoP: c.p, PearsonR: c.r ?? '', RP: c.pr ?? '', PredictedFavourite: c.topPred.product, ActualFavourite: c.topActual.product, FavouriteHit: c.topHit ? 1 : 0, Top3Overlap: c.top3, ExactRankMatches: c.exact, WithinOneRank: c.near, Products: c.K, PredictedLast: c.lastPred.product, PredictedLastWasLast: c.lastHit ? 1 : 0 });
+  c.rows.forEach(r => out.push({ Run: u.label, Row: 'Product', Product: r.product, BrandAndModel: r.brand, PredictedRank: r.pred, ActualOPPRank: r.actual, MeanOPPRank: +r.mean.toFixed(3), RankedFirst: r.first, ExactMatch: r.match ? 1 : 0, WithinOne: r.near ? 1 : 0 })); }); return out; };
+function predCheckStoreRows() { const out = []; expUnits().forEach(u => { const c = predCheck(S.fits[u.key]); if (!c) return;
+  out.push({ Run: u.label, Row: 'Summary', StorefrontTrials: c.trials, SpearmanRho: c.rho, RhoP: rhoP(c.rho, c.K), PredictedFavourite: c.topPred.product, MostPicked: c.topActual.product, FavouriteWasMostPicked: c.topHit ? 1 : 0, Top3Overlap: c.top3, ExactRankMatches: c.exact, WithinOneRank: c.near });
+  c.rows.forEach(r => out.push({ Run: u.label, Row: 'Product', Product: r.product, PredictedRank: r.pred, StorefrontRank: r.actual, StorefrontPicks: r.picks, StorefrontTrials: c.trials })); }); return out; }
+
+// ---- 6. range check: real specs outside the levels the conjoint tested, and the match with price held constant ----
+function testedRange(a) { const v = (a.levels || []).map(l => readSpec(a, l).value).filter(x => !isNaN(x)); return v.length ? [Math.min(...v), Math.max(...v)] : null; }
+function rangeIssues() { const out = []; S.study.attrs.filter(a => a.type === 'continuous').forEach(a => { const r = testedRange(a); if (!r) return; S.val.products.forEach(p => { const v = readSpec(a, p.display[a.name]).value; if (!isNaN(v) && (v < r[0] - 1e-9 || v > r[1] + 1e-9)) out.push({ product: p.name, attr: a.name, value: v, lo: r[0], hi: r[1], unit: attrUnit(a)?.u || '' }); }); }); return out; }
+function priceHeld(a) { const pa = S.study.attrs.find(x => x.isPrice || /price|cost/i.test(x.name)); if (!a?.fit || !a.avgRank || !pa || pa.type !== 'continuous') return null; const r = testedRange(pa); if (!r) return null;
+  const u = S.val.products.map(p => { const fp = productForPrediction(p); fp[pa.name].value = (r[0] + r[1]) / 2; return E.utility(a.fit, S.study.attrs, fp); });
+  const rho = E.spearman(u.map(v => -v), a.avgRank); return { attr: pa.name, mid: (r[0] + r[1]) / 2, rho, p: rhoP(rho, u.length) }; }
+function rangeCardHTML(list) { const iss = rangeIssues(); const ph = (list || []).map(a => ({ a, h: priceHeld(a) })).filter(x => x.h);
+  if (!iss.length && !ph.length) return '';
+  const byAttr = {}; iss.forEach(x => (byAttr[x.attr] = byAttr[x.attr] || []).push(x));
+  return `<div class="card rangecard"><h3 style="margin-top:0">Range check ${infoTip('The conjoint only tested each attribute between its lowest and highest level. For a real product outside that range, the Lab extends the effect in a straight line, which can make predictions unreliable. Keep validation products inside the tested ranges, or widen the levels.')}</h3>
+    ${iss.length ? `<p><b>${iss.length} real spec${iss.length === 1 ? '' : 's'} fall outside what the conjoint tested</b>, so predictions for those products are extrapolated:</p><ul class="sumlist">${Object.entries(byAttr).map(([k, xs]) => `<li><b>${esc(k)}</b> (tested ${xs[0].lo}–${xs[0].hi}${xs[0].unit ? ' ' + esc(xs[0].unit) : ''}): ${xs.map(x => `${esc(x.product)} ${x.value}`).join(', ')}</li>`).join('')}</ul>` : '<p>Every real spec is inside the tested ranges.</p>'}
+    ${ph.length ? `<div class="sumq">Diagnostic: predicted vs actual (OPP) rank with ${esc(ph[0].h.attr)} held at the middle of its tested range (${ph[0].h.mid})</div><ul class="sumlist">${ph.map(({ a, h }) => `<li>${esc(a.label)}: ${corrHTML(h.rho)} ${pHTML(h.p)} <span class="hint">(as is: ρ = ${a.rhoRank == null ? '—' : a.rhoRank.toFixed(2)})</span></li>`).join('')}</ul><p class="hint">If the match rises a lot with price held constant, the conjoint's price weight is what breaks the prediction for these products.</p>` : ''}</div>`; }
+function rangeCheckRows() { const out = rangeIssues().map(x => ({ Row: 'Outside tested range', Product: x.product, Attribute: x.attr, Value: x.value, TestedMin: x.lo, TestedMax: x.hi, Unit: x.unit }));
+  expUnits().forEach(u => { const a = S.fits[u.key], h = priceHeld(a); if (h) out.push({ Row: 'Match with price held constant', Run: u.label, Attribute: h.attr, HeldAt: h.mid, SpearmanRho: h.rho, RhoP: h.p, RhoAsIs: a.rhoRank ?? '' }); }); return out; }
+
+// ---- 2/3. plain summary per model: OPP is the headline, storefront is an extra ----
+modelSummaryHTML = function (a) { const P = S.val.products, rows = [];
+  if (a.fit) { const f = a.fit, top = topAttrs(f, 3);
+    rows.push(`<div class="sumq">What it cares about most</div><ol class="sumlist">${top.map(t => { const at = S.study.attrs.find(x => x.name === t.attr); const pr = at ? attrPreference(f, at) : { text: '' }; return `<li><b>${esc(t.attr)}</b> (${t.pct.toFixed(0)}% importance): ${esc(pr.text)}</li>`; }).join('')}</ol>`);
+    const fs = f.firstShare, c0 = f.coefs[0];
+    rows.push(`<div class="sumq">Does it favour whatever is listed first?</div><p>In the conjoint it chose the first-listed product ${(100 * fs).toFixed(0)}% of the time (50% = no lean). ${pHTML(c0.p)}</p>`); }
+  else if (a.fitError) rows.push(`<p class="msg err">The conjoint could not be estimated: ${esc(a.fitError)}</p>`);
+  const v = verdictOf(a.rhoRank);
+  if (v) rows.push(`<div class="sumq">Did its conjoint predict its choices? <span class="hint">(predicted rank vs actual OPP rank, ${P.length} real products)</span></div><p><span class="verdict ${v.cls}">${v.word}.</span> ${corrHTML(a.rhoRank)} ${pHTML(rhoP(a.rhoRank, P.length))}</p>`);
+  else if (a.predError) rows.push(`<div class="msg err">${esc(a.predError)}</div>`);
+  else if (a.fit) rows.push(`<div class="sumq">Did its conjoint predict its choices?</div><p class="hint">No OPP rankings yet for this model.</p>`);
+  rows.push(predCheckHTML(a));
+  const h = priceHeld(a); if (h && a.rhoRank != null && h.rho - a.rhoRank >= .2) rows.push(`<p class="hint">Diagnostic: with ${esc(h.attr)} held constant the match rises to ρ = ${h.rho.toFixed(2)} (see Range check).</p>`);
+  const vs = verdictOf(a.rhoStore);
+  if (vs) rows.push(`<details class="extra"><summary>Extra: storefront (${a.nStore} trials)</summary><p><span class="verdict ${vs.cls}">${vs.word}.</span> Predicted order vs storefront picks: ${corrHTML(a.rhoStore)} ${pHTML(rhoP(a.rhoStore, P.length))}${a.top1 != null ? ` Predicted favourite ${esc(productLabel(a.bestName))} was picked in ${(100 * a.top1).toFixed(0)}% of trials (chance = ${(100 / P.length).toFixed(0)}%).` : ''}${a.rhoRankStore != null ? ` OPP vs storefront: ${corrHTML(a.rhoRankStore)}.` : ''}${a.misreadRate ? ` ${(100 * a.misreadRate).toFixed(0)}% of trials had a misread card.` : ''}</p>${typeof posControlSummaryHTML === 'function' ? (posControlSummaryHTML(a) || '') : ''}</details>`);
+  const notes = []; if (a.nRows != null && a.nValid != null && a.nRows > a.nValid) notes.push(`${a.nRows - a.nValid} unclear conjoint answers were left out`); if (a.fit?.separation) notes.push('some estimates are extreme, so read its full table with care');
+  if (notes.length) rows.push(`<p class="hint">Note: ${notes.join('; ')}.</p>`);
+  return `<div class="sumcard"><h3>${esc(a.label)}</h3>${rows.join('')}</div>`; };
+summaryHTML = function (A, title) { if (!A.length) return '';
+  return withPromptInfo(`<div class="card summary"><h2>${esc(title)}</h2><p class="hint">Plain-English summary, written from the numbers below by fixed rules (no AI). The main check is <b>predicted rank vs actual rank in the OPP</b> (the model ranking the real products). Correlations (ρ, r) run from −1 to +1 and are shown with a bar; p-values are shown separately and are significant below .05. Verdicts use ρ: .70 or more = Yes, strongly; .40 to .69 = Partly; below .40 = No.</p>
+    ${rangeCardHTML(A)}${acrossHTML(A)}<div class="sumgrid">${A.map(modelSummaryHTML).join('')}</div></div>`); };
+
+// full tables: OPP first, storefront labelled as extra, correlations and p apart
+(function () { const _ro = renderOne; renderOne = function (a) { let h = _ro(a);
+    h = h.replace('<h2>Does the conjoint predict what the model does?</h2>', '<h2>Does the conjoint predict what the model does?</h2><p class="hint">Main check: predicted vs OPP ranking. Storefront columns are an extra.</p>');
+    h = h.replace(/<div class="stats">[\s\S]*?<\/div>\s*<table>/, () => `<div class="stats2"><div><b>Predicted vs OPP ranking</b><br>${corrHTML(a.rhoRank)} ${pHTML(rhoP(a.rhoRank, S.val.products.length))}</div>${a.rhoStore != null ? `<div class="mute"><b>Extra: predicted vs storefront</b><br>${corrHTML(a.rhoStore)} ${pHTML(rhoP(a.rhoStore, S.val.products.length))}</div><div class="mute"><b>Extra: OPP vs storefront</b><br>${corrHTML(a.rhoRankStore)}</div>` : ''}</div><table>`);
+    h = h.replace('<th class="num">Storefront picks (of all', '<th class="num">Extra: storefront picks (of all').replace('<th class="num">Storefront rank</th>', '<th class="num">Extra: storefront rank</th>');
+    return withPromptInfo(h); };
+  const _rc = renderCompare; renderCompare = function (A, title) { let h = _rc(A, title);
+    h = h.replace('<th class="num">ρ predicted vs ranking</th><th class="num">ρ predicted vs storefront</th><th class="num">Predicted best picked</th><th class="num">Misread trials</th>', '<th>Predicted vs OPP ranking</th><th class="num">Extra: ρ vs storefront</th><th class="num">Extra: predicted best picked</th><th class="num">Extra: misread trials</th>');
+    A.forEach(a => { const cell = `<td class="num">${a.rhoRank == null ? '—' : fmt(a.rhoRank, 2)}</td>`; const i = h.indexOf(cell, h.indexOf(`<td><b>${esc(a.label)}</b></td>`)); if (i > 0) h = h.slice(0, i) + `<td>${corrHTML(a.rhoRank)}<br>${pHTML(rhoP(a.rhoRank, S.val.products.length))}</td>` + h.slice(i + cell.length); });
+    return withPromptInfo(h); };
+  if (typeof promptTableHTML === 'function') { const _pt = promptTableHTML; promptTableHTML = function (m) { let h = _pt(m); const std = stdCond(), gen = S.conditions.find(isGeneral), pri = S.conditions.find(c => hasBrief(c) && !isGeneral(c));
+    h = h.replace('<th class="num">Standard</th>', `<th class="num">Standard${infoTip(promptTip(std))}</th>`).replace('<th class="num">General</th>', `<th class="num">General${gen ? infoTip(promptTip(gen)) : ''}</th>`).replace('<th class="num">Prioritised</th>', `<th class="num">Prioritised${pri ? infoTip(promptTip(pri)) : ''}</th>`);
+    return withPromptInfo(h); }; } })();
+
+// ---- 5. All details tab: every export table, viewable in Results ----
+RES_TABS.push(['all', 'All details']);
+function allDetailsHTML() { const MAX = 200;
+  return `<div class="card"><h2 style="margin-top:0">All details</h2><p class="hint">Every table in the exports, for the model chosen on the Export page (now: ${esc($('expModel')?.selectedOptions?.[0]?.textContent || 'All models')}). Click a heading to open it. Long tables show the first ${MAX} rows here; the export has every row.</p>
+    ${PARTS.filter(([k]) => k !== 'spss').map(([k, l]) => { let rows = []; try { rows = partRows(k) || []; } catch (e) { return `<details class="fulltables"><summary>${esc(l)}</summary><div class="msg err">${esc(e.message)}</div></details>`; }
+      if (!rows.length) return `<details class="fulltables"><summary>${esc(l)} <span class="hint">(empty)</span></summary><p class="hint">Nothing for this part yet.</p></details>`;
+      const cols = [...new Set(rows.slice(0, 500).flatMap(r => Object.keys(r)))]; const cell = v => v == null ? '' : typeof v === 'number' ? (Number.isInteger(v) ? v : +v.toFixed(4)) : esc(String(v).length > 160 ? String(v).slice(0, 160) + '…' : v);
+      return `<details class="fulltables"><summary>${esc(l)} <span class="hint">(${rows.length} row${rows.length === 1 ? '' : 's'})</span></summary><div class="scroll" style="max-height:480px"><table><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr>${rows.slice(0, MAX).map(r => `<tr>${cols.map(c => `<td>${cell(r[c])}</td>`).join('')}</tr>`).join('')}</table></div>${rows.length > MAX ? `<p class="hint">Showing ${MAX} of ${rows.length} rows. Export for all of them.</p>` : ''}</details>`; }).join('')}</div>`; }
+(function () { const _rr = renderResults; renderResults = function () { _rr(); if (resTab === 'all' && Object.keys(S.fits || {}).length) $('resOut').innerHTML = allDetailsHTML(); if (resTab === 'models' || resTab === 'summary') { const c = resTab === 'summary' ? stdCond() : S.conditions.find(x => x.id === $('resSub').value) || stdCond(); const row = $('resSubRow'); let pl = $('promptLine'); if (!pl) { pl = document.createElement('div'); pl.id = 'promptLine'; pl.className = 'hint'; row.insertAdjacentElement('afterend', pl); } pl.innerHTML = c ? `Prompt shown: <b>${esc(c.label)}</b>${infoTip(promptTip(c))}` : ''; } else if ($('promptLine')) $('promptLine').innerHTML = ''; }; })();
+
+(function () { const st = document.createElement('style'); st.textContent = `
+  .corr{white-space:nowrap} .corr em{color:#555;font-style:normal;font-size:.9em} .cscale{display:inline-block;position:relative;width:70px;height:8px;border-radius:4px;background:linear-gradient(90deg,#f6d9d6,#eee 50%,#d9efe3);vertical-align:middle}
+  .cscale .c0{position:absolute;left:50%;top:-2px;width:1px;height:12px;background:#999} .cdot{position:absolute;top:-3px;width:14px;height:14px;margin-left:-7px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #888}
+  .cdot.g{background:#1d5b3c} .cdot.y{background:#c99a00} .cdot.r{background:#a5281b}
+  .pv{display:inline-block;font-size:.82em;padding:1px 7px;border-radius:4px;border:1px dashed #999;margin-left:4px;white-space:nowrap} .pv.sig{border-color:#1d5b3c;color:#1d5b3c} .pv.ns{color:#777}
+  .stats2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:8px 0 12px} .stats2>div{border:1px solid #e3e0d8;border-radius:8px;padding:8px 10px}
+  details.extra{margin-top:8px} details.extra>summary{cursor:pointer;color:#555;font-weight:600} .rangecard{border-left:4px solid #e0b04a;background:#fffaf0}
+  #tip{white-space:pre-wrap;max-width:420px}`; document.head.appendChild(st); })();
 
 (async () => { await IDB.open(); const s = await IDB.get('state'); if (s) S = { ...DEFAULT(), ...s }; presets = (await IDB.get('presets')) || {}; try { keys = JSON.parse(localStorage.getItem('conjointLabV5.keys') || '{}'); } catch (e) {} if (S.settings.assistModel === 'openai/gpt-4o-mini') S.settings.assistModel = 'claude-opus-5-5'; S.val.products.forEach(p => { if (p.source) p.source = ''; }); renderPresets(); syncAll(); initHelperSelect(); initV54(); initV54b(); initExportBundles(); verifyInit(); guideInit(); launchInit(); })();
 

@@ -143,3 +143,11 @@ Not yet carried over from v3: Excel/PDF report export, finding products online f
 - Validation products: numbers are read in the study's own unit. Days/months convert to weeks, kg to g, cm/mm to inches, MB/TB to GB; "7,8" reads as 7.8; "a month"/"one month" as 1 month. Page 2 shows the reading under each cell, in green when converted. A value in the wrong kind of unit is not guessed; it is marked missing. Before, only the first number was read, so "0.20 kg" counted as 0.2 g and "40 days" as 40 weeks.
 - A category value not matched to a study level (e.g. "side buttons" for Page buttons) now counts as missing until its level is chosen. The text the model sees is never changed.
 - Found in the 3 Dec Study 3 test run (Gemini 3.5 Flash-Lite). The model's answers were unaffected; only the prediction step read the specs wrongly.
+
+## v6.5 (03 Dec 2026)
+- Headline check is now predicted rank vs actual rank in the OPP (the model ranking the real validation products): "Did its conjoint predict its choices?". The storefront is an extra, folded under "Extra: storefront", in the Results page and the exports.
+- Correlations (ρ, r) are shown with a −1…+1 bar and a strength word; p-values are separate tags that say "significant (below .05)" or "not significant". Correlations now come with a p-value (t test, df = n − 2).
+- Every prompt name has an ⓘ with the exact text added to the questions, plus the standard conjoint question.
+- "Holds in" renamed "Agree?": "All 3 ↑" / "All 3 ↓" / "2 of 3".
+- New "All details" tab: every export table, viewable in Results.
+- Range check: lists real specs outside the conjoint's tested ranges, plus a diagnostic match with price held at the middle of its range. New export part.
