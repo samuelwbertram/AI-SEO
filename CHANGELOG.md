@@ -1,5 +1,11 @@
 # Changelog
 
+## v6.12 — 3 Dec 2026
+- Verification pack now holds the full SPSS analysis: `spss/analysis.sps` with its `spss/data/` and `spss/expected/` files (the same as the CSV export's spss folder). Set the CD line to the spss folder and Run All to recompute everything from the raw data, start to finish. `scripts/verify.sps` (checks A, C, D) stays.
+- The Excel export's short "SPSS syntax" sheet now says it needs the Conjoint data sheet open first, and points to the verification pack for the full analysis.
+- SPSS STEP 10 (prompt comparison): the logistic regression now uses the `WITH` form with one variable per line, like STEP 1, so it runs in SPSS and in PSPP (PSPP stopped on the old form).
+- `tests/v612_test.py`.
+
 ## v6.11 — 3 Dec 2026
 - "One model, all prompts" no longer opens with a "which preferences hold across prompts" card; it starts with the standard prompt's summary, then the other prompts. Compare models keeps its across-models card.
 

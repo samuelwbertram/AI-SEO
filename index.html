@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM Conjoint Lab v6.11</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM Conjoint Lab v6.12</title>
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#e3e1dc;--acc:#2f5d50;--acc2:#e7efe9;--warn:#a1462f;--warnbg:#fbeee9;--ok:#2f6d3a;}
 *{box-sizing:border-box}
@@ -58,7 +58,7 @@ canvas.store{max-width:100%;border:1px solid var(--line);border-radius:6px}
 #tip{display:none;position:absolute;z-index:99;max-width:360px;background:#1d1d1f;color:#f2f2f2;padding:10px 12px;border-radius:8px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .navrow{display:flex;justify-content:space-between;margin:6px 0 30px}
 td input{padding:4px 6px}</style></head><body>
-<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.11 (updated 03 Dec 2026 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
+<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.12 (updated 03 Dec 2026 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
 <nav id="tabs">
   <button data-t="study" class="on"><span class="n">1</span>Study</button>
   <button data-t="products"><span class="n">2</span>Products</button>
@@ -970,7 +970,7 @@ function partRows(k) { const U = expUnits(), F = u => S.fits[u.key];
   if (k === 'briefsum') return briefSumRows();
   if (k === 'study') return [...S.study.attrs.map(a => ({ Section: 'Attribute', Name: a.name, Detail: a.kind === 'range' ? `${a.min}–${a.max}` : a.levels.join(' | '), Type: a.type + (a.isPrice ? ', price' : '') })), ...S.val.products.map(p => ({ Section: 'Product', Name: p.name, Detail: showHeaders().slice(1).map(h => `${h}: ${p.display[h] ?? ''}`).join('; '), Type: p.source || '' })), { Section: 'Settings', Name: 'Pairs / seed / counterbalance', Detail: `${S.study.iterations} / ${S.study.seed} / ${S.study.counterbalance}`, Type: '' }, ...S.conditions.map(c => ({ Section: 'Condition', Name: c.label, Detail: 'temperature ' + (c.temperature || S.settings.temperature || 'model default'), Type: '' }))];
   return []; }
-const spssText = () => '* For the full start-to-finish SPSS analysis, export as "CSV: every part in one .zip" and open spss/analysis.sps.\n* The per-model syntax below runs on the Conjoint data sheet only.\n\n' + E.spssPerModel(S.study.attrs).replace(/ChoseFirst/g, 'ChoseFirst') + '\n\n' + E.spssPooled(units().map(u => u.label), S.study.attrs).replace(/Model = "/g, 'Run = "');
+const spssText = () => '* This is a short version that needs the Conjoint data sheet open in SPSS first. For the full start-to-finish SPSS analysis, download the verification pack (Verify tab) or export as "CSV: every part in one .zip", then open spss/analysis.sps.\n* The per-model syntax below runs on the Conjoint data sheet only.\n\n' + E.spssPerModel(S.study.attrs).replace(/ChoseFirst/g, 'ChoseFirst') + '\n\n' + E.spssPooled(units().map(u => u.label), S.study.attrs).replace(/Model = "/g, 'Run = "');
 function download(name, data, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([type === 'text/csv' ? '﻿' + data : data], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
 const stamp = () => new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-'), fn = s => String(s).replace(/[^\w.-]+/g, '_');
 function loadScript(src) { return new Promise((res, rej) => { if (window.XLSX) return res(); const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load the Excel library (needs internet). Use CSV instead.')); document.head.appendChild(s); }); }
@@ -1533,6 +1533,9 @@ Everything here lets you recompute the tool's results without the tool:
   scripts/verify.py             Python: runs checks A to D and prints PASS or CHECK for each
   scripts/verify.R              R: the same checks
   scripts/verify.sps            SPSS: checks A, C and D (SPSS can't compute SHA-256)
+  spss/analysis.sps             SPSS: the WHOLE analysis from the raw data, start to finish (open spss/READ_ME.txt first).
+                                Put the full path of the spss folder on its CD line, then Run All. It reads spss/data/ and
+                                says after each step which file in spss/expected/ holds the tool's own numbers to compare with.
 
 Check D is the headline validation: the conjoint's predicted rank of the real products vs the model's own ranking of them (OPP),
 plus relative importance and the prompt comparison (z tests and importance changes between prompts).
@@ -1547,7 +1550,9 @@ Full step-by-step guide: VALIDATION.md in the GitHub repository.
     [base + 'data/locks.csv', fullCSV(v.locks)], [base + 'data/lock_history.csv', fullCSV(v.hist)], ...v.lockFiles.map(([n, t]) => [base + n, t]),
     [base + 'tool_results/coefficients.csv', fullCSV(v.coefs)], [base + 'tool_results/storefront_comparison.csv', fullCSV(v.comp)], [base + 'tool_results/summary.csv', fullCSV(v.summ)], [base + 'tool_results/storefront_clogit.csv', fullCSV(v.clog)],
     [base + 'data/opp_rankings.csv', fullCSV(v.opp)], [base + 'data/products_by_run.csv', fullCSV(v.prodRun)], [base + 'tool_results/opp_products.csv', fullCSV(v.oppProd)], [base + 'tool_results/opp_summary.csv', fullCSV(v.oppSum)], [base + 'tool_results/importance.csv', fullCSV(v.imp)], [base + 'tool_results/prompt_comparison_terms.csv', fullCSV(v.cmpTerms)], [base + 'tool_results/prompt_comparison_importance.csv', fullCSV(v.cmpImp)],
-    [base + 'scripts/verify.py', VERIFY_PY], [base + 'scripts/verify.R', VERIFY_R], [base + 'scripts/verify.sps', spssVerify(v.feats) + spssVerifyD(v.feats)]]; }
+    [base + 'scripts/verify.py', VERIFY_PY], [base + 'scripts/verify.R', VERIFY_R], [base + 'scripts/verify.sps', spssVerify(v.feats) + spssVerifyD(v.feats)], ...fullSpssFiles(base)]; }
+// v6.12: the full start-to-finish SPSS analysis (same as the CSV export's spss folder) also goes in the verification pack
+function fullSpssFiles(base) { try { return spssPack().map(([n, t]) => [base + n, t]); } catch (e) { return [[base + 'spss/READ_ME.txt', 'The full SPSS analysis could not be written for this study: ' + e.message + '\nUse scripts/verify.sps instead.\n']]; } }
 function downloadPack() { try { const files = verificationFiles(); download(`${fn(S.projName)}_verification_${stamp()}.zip`, makeZip(files)); msg('verifyMsg', `Downloaded: ${files.length} files.`); } catch (e) { msg('verifyMsg', e.message, false); } }
 
 function verifyInit() {
@@ -2356,7 +2361,7 @@ function briefSPSS(feats, U) { const BA = briefAnalysis().filter(b => !b.error);
   '* One pooled logistic regression per brief: the baseline and the brief together. Brief = 1 for the brief condition. Each i_ term is the change in that weight under the brief;', '* its Wald test equals the z test in the tool (expected/brief_weights.csv). The proportional-scaling test (one common factor for the weights the brief did not target) is a', '* non-linear restriction that SPSS LOGISTIC REGRESSION cannot fit; its numbers are in expected/brief_summary.csv.'];
   BA.forEach(b => { const m = S.models.find(x => mkey(x) === b.modelKey), uB = units().find(u => u.m === m && u.c.label === b.baseLabel), uT = units().find(u => u.m === m && u.c.label === b.brief); if (!uB || !uT) return;
     L.push('', `* ${b.model}: ${b.brief} vs ${b.baseLabel}.`, BRIEF_GETDATA, `SELECT IF (RunID = '${runId(uB)}' OR RunID = '${runId(uT)}').`, `COMPUTE Brief = (RunID = '${runId(uT)}').`, ...feats.map(f => `COMPUTE i_${f.name.slice(2)} = ${f.name} * Brief.`), 'EXECUTE.',
-      'LOGISTIC REGRESSION VARIABLES ChoseFirst', '  /METHOD=ENTER Brief ' + feats.map(f => f.name).join(' ') + ' ' + feats.map(f => 'i_' + f.name.slice(2)).join(' ') + '.'); });
+      'LOGISTIC REGRESSION VARIABLES ChoseFirst WITH', ...['Brief', ...feats.map(f => f.name), ...feats.map(f => 'i_' + f.name.slice(2))].map(n => '    ' + n), '  /CRITERIA=ITERATE(50) CUT(.5).'); });   // v6.12: WITH form, one variable per line (runs in SPSS and PSPP)
   return L.join('\n') + '\n'; }
 let BRIEF_GETDATA = '';
 

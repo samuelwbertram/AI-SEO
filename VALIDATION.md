@@ -41,6 +41,8 @@ verification_pack/
     coefficients.csv  summary.csv  storefront_comparison.csv  storefront_clogit.csv
   scripts/
     verify.py   verify.R   verify.sps
+  spss/                         the WHOLE analysis in SPSS, start to finish (v6.12)
+    analysis.sps  READ_ME.txt  data/  expected/
 ```
 
 **How the data are coded.** Each attribute becomes one or more columns:
@@ -81,7 +83,16 @@ The same text is saved as `verify_report_python.txt` in the pack folder.
 
 It prints the same checks and saves `verify_report_R.txt`. It fits the conjoint with `glm(..., family = binomial)` and the position model with `survival::clogit`.
 
-## Option 3 · SPSS (checks A and C)
+## Option 3 · SPSS: the whole analysis (spss/analysis.sps)
+
+To recompute every result in SPSS from the raw data, not just check it:
+
+1. Open `spss/analysis.sps` in SPSS.
+2. On the `CD` line near the top, put the full path of the pack's `spss` folder, e.g. `CD 'C:\Users\sam\Downloads\verification_pack\spss'.`
+3. **Run → All.**
+4. Each step (1 conjoint, 2 relative importance, 3 product predictions, 4–7 storefront and position, 8 OPP validation, 9 validation check, 10 prompt comparison) ends with the file in `spss/expected/` that holds the tool's own numbers to compare with.
+
+## Option 4 · SPSS (checks A, C and D)
 
 SPSS can't compute SHA-256 fingerprints, so use Python or R for check B.
 
