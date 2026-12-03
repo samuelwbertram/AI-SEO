@@ -23,13 +23,13 @@ async def main():
         r = await pg.evaluate("""() => { loadStudy3(); showTab('products'); const row = document.querySelector('[data-ptab="find"]').parentElement;
           return { first: row.firstElementChild.dataset.ptab, cls: row.firstElementChild.className, hint: !!$('realHint'), title: document.title }; }""")
         check(r['first'] == 'find' and r['cls'] == 'b' and r['hint'], 'Page 2: "Find real products online" is the first, main button, with a "Start here" line')
-        check('v6.3' in r['title'], 'Tab title shows v6.3')
+        check('v6.' in r['title'], 'Tab title shows the version')
         # Sam's bug: battery life written in words
-        r = await pg.evaluate("""() => { const P = S.val.products, a = S.study.attrs.find(x => x.name === 'Battery life'); P[0].display[a.name] = 'Up to one month'; P[1].display[a.name] = 'up to a month'; renderVal();
+        r = await pg.evaluate("""() => { const P = S.val.products, a = S.study.attrs.find(x => x.name === 'Battery life'); P[0].display[a.name] = 'Long-lasting'; P[1].display[a.name] = 'Weeks of reading'; renderVal();
           const sel = $('valTable').querySelector(`[data-fill="0|Battery life"]`); const opts = sel ? [...sel.options].map(o => o.textContent) : [];
           return { banner: $('valTable').innerText.includes('2 missing specs'), unreadNote: $('valTable').innerText.includes('no number the Lab can read'), opts, n: missingSpecs().length, red: !!$('valTable').querySelector('input.unread') }; }""")
         print(r)
-        check(r['n'] == 2 and r['banner'] and r['unreadNote'] and r['red'], 'Text with no number ("Up to one month") counts as a missing spec, highlighted, with a note saying why')
+        check(r['n'] == 2 and r['banner'] and r['unreadNote'] and r['red'], 'Text with no number ("Long-lasting") counts as a missing spec, highlighted, with a note saying why')
         check(any('Average of the other products →' in o and 'week' in o for o in r['opts']) and any('Minimum of the other products →' in o for o in r['opts']), 'Fill dropdown shows the value each rule would give')
         check(any(o.startswith('Up to') and '→' not in o for o in r['opts'][3:]), 'Fill dropdown also lists values other products already have')
         # Analyse with the bad values still in: clear error, results still drawn
@@ -38,7 +38,7 @@ async def main():
         await pg.evaluate("async () => { showTab('run'); await runValidation(); $('startAll').click(); await new Promise(r => setTimeout(r, 300)); while (run.active) await new Promise(r => setTimeout(r, 300)); showTab('results'); $('analyseAll').click(); }")
         r = await pg.evaluate("() => ({ msg: $('resMsg').innerText, tabs: [...document.querySelectorAll('#resTabs button')].filter(b => !b.disabled).length, out: $('resOut').innerText.length })")
         print(r['msg'][:400])
-        check('✕' in r['msg'] and 'Battery life' in r['msg'] and 'Up to one month' in r['msg'], 'Analyse with an unreadable value: clear error naming the product and the text')
+        check('✕' in r['msg'] and 'Battery life' in r['msg'] and 'Long-lasting' in r['msg'], 'Analyse with an unreadable value: clear error naming the product and the text')
         check(r['tabs'] >= 1 and r['out'] > 200, 'Analyse still draws the rest of the results (tabs clickable)')
         # pick a value from another product, and the "Doesn't have it"/average path
         r = await pg.evaluate("""() => { showTab('products'); const s0 = $('valTable').querySelector('[data-fill="0|Battery life"]'); const pick = [...s0.options].find(o => o.value.startsWith('pick:')); s0.value = pick.value; s0.dispatchEvent(new Event('change'));
@@ -46,12 +46,12 @@ async def main():
           const rows = partRows('valfills'); return { v0: S.val.products[0].display['Battery life'], picked: pick.value.slice(5), rows, n: missingSpecs().length }; }""")
         print(r)
         check(r['v0'] == r['picked'] and r['n'] == 0, "Picking another product's value fills the cell")
-        check(len(r['rows']) == 2 and r['rows'][0]['OriginalText'] == 'Up to one month' and r['rows'][0]['Rule'] == 'Same as another product', 'Fills export keeps the original text and the rule used')
+        check(len(r['rows']) == 2 and r['rows'][0]['OriginalText'] == 'Long-lasting' and r['rows'][0]['Rule'] == 'Same as another product', 'Fills export keeps the original text and the rule used')
         r = await pg.evaluate("() => { showTab('results'); $('analyseAll').click(); return { msg: $('resMsg').innerText, pred: Object.values(S.fits).every(a => a.pred && a.pred.every(isFinite)) }; }")
         check('✕' not in r['msg'] and 'Analysed 1 run' in r['msg'] and r['pred'], 'After fixing: Analyse runs cleanly and says what it analysed')
         # clearing a fill puts back the original text
         r = await pg.evaluate("() => { showTab('products'); clearFill(S.val.products[0], S.study.attrs.find(x => x.name === 'Battery life')); return S.val.products[0].display['Battery life']; }")
-        check(r == 'Up to one month', 'Clearing a fill restores the original text')
+        check(r == 'Long-lasting', 'Clearing a fill restores the original text')
         check(not errs, 'No page errors' + ('' if not errs else ': ' + '; '.join(errs)))
         await b.close()
     print('RESULT:', 'PASS' if all(res) else 'FAIL'); sys.exit(0 if all(res) else 1)

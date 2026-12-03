@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM Conjoint Lab v6.3</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM Conjoint Lab v6.4</title>
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#e3e1dc;--acc:#2f5d50;--acc2:#e7efe9;--warn:#a1462f;--warnbg:#fbeee9;--ok:#2f6d3a;}
 *{box-sizing:border-box}
@@ -58,7 +58,7 @@ canvas.store{max-width:100%;border:1px solid var(--line);border-radius:6px}
 #tip{display:none;position:absolute;z-index:99;max-width:360px;background:#1d1d1f;color:#f2f2f2;padding:10px 12px;border-radius:8px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .navrow{display:flex;justify-content:space-between;margin:6px 0 30px}
 td input{padding:4px 6px}</style></head><body>
-<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.3 (updated 03 Dec 2026 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
+<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.4 (updated 03 Dec 2026 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
 <nav id="tabs">
   <button data-t="study" class="on"><span class="n">1</span>Study</button>
   <button data-t="products"><span class="n">2</span>Products</button>
@@ -655,7 +655,7 @@ function renderVal() {
   const show = P.map((p, i) => ({ p, i })).filter(({ p }) => !q || (p.name + ' ' + Object.values(p.display).join(' ')).toLowerCase().includes(q));
   $('valTable').innerHTML = `<table><tr><th>Name</th>${A.map(a => `<th>${esc(a.name)}</th>`).join('')}<th>Source</th><th></th></tr>` + show.map(({ p, i }) => `<tr><td><input data-p="${i}" data-n="1" value="${esc(p.name)}" size="16"></td>${A.map(a => {
       const d = p.display[a.name] ?? ''; let extra = '';
-      if (a.type === 'continuous') { const v = E.leadNum(d); extra = isNaN(v) ? ' <span class="pill warn">no number</span>' : `<small class="mute">= ${v}</small>`; }
+      if (a.type === 'continuous') { const r = readSpec(a, d), au = attrUnit(a); extra = !String(d).trim() ? '' : isNaN(r.value) ? ` <span class="pill warn">${esc(r.why)}</span>` : `<small class="${r.conv ? 'conv' : 'mute'}">= ${r.value}${au ? ' ' + esc(au.u) : ''}${r.conv ? ' (converted)' : ''}</small>`; }
       else { const L = p.level?.[a.name]; extra = `<select data-p="${i}" data-l="${esc(a.name)}" style="font-size:11px;padding:2px;max-width:150px">${['', ...a.levels].map(l => `<option ${l === (L || '') ? 'selected' : ''} value="${esc(l)}">${l ? '= ' + esc(l) : '⚠ choose level'}</option>`).join('')}</select>`; }
       return `<td><input data-p="${i}" data-a="${esc(a.name)}" value="${esc(d)}" size="12"><br>${extra}</td>`; }).join('')}<td>${p.source ? `<a href="${esc(p.source)}" target="_blank" rel="noopener">link</a>` : ''}</td><td><button class="x" data-delp="${i}">✕</button></td></tr>`).join('') + '</table>';
   $('valTable').querySelectorAll('input[data-p]').forEach(inp => inp.onchange = () => { const p = S.val.products[+inp.dataset.p]; if (inp.dataset.n) p.name = inp.value.trim(); else { p.display[inp.dataset.a] = inp.value; const a = S.study.attrs.find(x => x.name === inp.dataset.a); if (a?.type === 'categorical') p.level[a.name] = bestLevel(a, inp.value); } save(); renderVal(); });
@@ -786,7 +786,30 @@ const Sim = { cache: {},
     const best = task.products[us.indexOf(Math.max(...us))]; return task.image ? JSON.stringify({ choice: best.name, cards: task.products.map(p => ({ name: p.name, ...p.display })) }) : `CHOICE: ${best.name}\nREASON: simulated.`; } };
 
 // ================= prompts & storefront page =================
-function predValue(a, p) { return a.type === 'continuous' ? E.leadNum(p.display[a.name]) : (p.level?.[a.name] ?? null); }
+// v6.4: read a product's number in the study's own unit (e.g. "0.20 kg" -> 200 g when the levels are in g; "40 days" -> 5.7 weeks;
+// "7,8"" -> 7.8; "a month" -> 1 month). Returns { value, from, to, conv } or { value: NaN, why }.
+const UNITS = { time: { hour: 1 / 24, hr: 1 / 24, day: 1, week: 7, wk: 7, month: 30.4375, mo: 30.4375, year: 365.25, yr: 365.25 },
+  mass: { mg: 0.001, g: 1, gram: 1, gm: 1, kg: 1000, kilogram: 1000, oz: 28.3495, ounce: 28.3495, lb: 453.592, lbs: 453.592, pound: 453.592 },
+  length: { inch: 1, in: 1, '"': 1, '″': 1, cm: 1 / 2.54, mm: 1 / 25.4 },
+  data: { kb: 1 / 1048576, mb: 1 / 1024, gb: 1, tb: 1024 } };
+const NUMWORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+function unitOf(tok) { if (!tok) return null; let t = String(tok).toLowerCase().replace(/[.]$/, ''); if (t === '"' || t === '″' || t === "''") t = '"';
+  for (const [fam, m] of Object.entries(UNITS)) { if (m[t] != null) return { fam, u: t, f: m[t] }; const sing = t.replace(/(es|s)$/, ''); if (m[sing] != null) return { fam, u: sing, f: m[sing] }; if (t.endsWith('es') && m[t.slice(0, -1)] != null) return { fam, u: t.slice(0, -1), f: m[t.slice(0, -1)] }; }
+  return null; }
+function parseQty(str) { let t = String(str ?? '').trim(); if (!t) return null;
+  t = t.replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2').replace(/(\d),(?=\d{3}\b)/g, '$1');
+  let m = t.match(/(-?\d*\.?\d+)\s*("|″|''|[a-zA-Z]+)?/);
+  if (m) return { n: parseFloat(m[1]), unit: unitOf(m[2]) };
+  m = t.toLowerCase().match(/\b(a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+([a-z]+)/);
+  if (m && unitOf(m[2])) return { n: NUMWORDS[m[1]], unit: unitOf(m[2]), word: true };
+  return null; }
+function attrUnit(a) { const us = (a.levels || []).map(l => parseQty(l)?.unit).filter(Boolean); return us.length && us.every(u => u.fam === us[0].fam && u.u === us[0].u) ? us[0] : null; }
+function readSpec(a, display) { const q = parseQty(display); if (!q || isNaN(q.n)) return { value: NaN, why: 'no number' };
+  const au = attrUnit(a); if (!q.unit || !au) return { value: q.n, conv: !!q.word };
+  if (q.unit.fam !== au.fam) return { value: NaN, why: `unit "${q.unit.u}" doesn't match the study's "${au.u}"` };
+  if (q.unit.f === au.f) return { value: q.n, conv: !!q.word };
+  const v = q.n * q.unit.f / au.f; return { value: +v.toFixed(3), conv: true, from: `${q.n} ${q.unit.u}`, to: au.u }; }
+function predValue(a, p) { return a.type === 'continuous' ? readSpec(a, p.display[a.name]).value : (p.level?.[a.name] ?? null); }
 function productForPrediction(p) { const o = {}; S.study.attrs.forEach(a => o[a.name] = { display: a.type === 'categorical' ? (p.level?.[a.name] ?? '') : p.display[a.name], value: predValue(a, p) }); return o; }
 function conjointTask(pair, order) { const [A, B] = order === 'AB' ? [pair.p1, pair.p2] : [pair.p2, pair.p1]; return { type: 'conjoint', A, B, prompt: E.legacyConjointPrompt(S.study.product, S.study.attrs, A, B) }; }
 function storePage(trial) { return E.shuffle(S.val.products, E.rng((+S.study.seed || 1) * 100003 + trial)); }
@@ -869,7 +892,7 @@ function analyseUnit(u) { const out = { label: u.label, model: u.m.label, cond: 
   if (rows.length) { try { out.fit = E.analyseConjoint(rows, S.study.attrs); out.nRows = rows.length; out.nValid = rows.filter(r => r.choice).length; } catch (e) { out.fitError = e.message; } }
   const R = S.results[u.key] || {}, P = S.val.products;
   if (out.fit && P.length) { out.pred = P.map(p => E.utility(out.fit, S.study.attrs, productForPrediction(p)));
-    if (!out.pred.every(v => isFinite(v))) { const bad = P.filter((p, i) => !isFinite(out.pred[i])).map(p => p.name + ' (' + S.study.attrs.filter(a => a.type === 'continuous' && isNaN(E.leadNum(p.display[a.name]))).map(a => a.name + ': "' + (p.display[a.name] ?? '') + '"').join(', ') + ')');
+    if (!out.pred.every(v => isFinite(v))) { const bad = P.filter((p, i) => !isFinite(out.pred[i])).map(p => p.name + ' (' + S.study.attrs.filter(a => a.type === 'continuous' && isNaN(readSpec(a, p.display[a.name]).value)).map(a => a.name + ': "' + (p.display[a.name] ?? '') + '"').join(', ') + ')');
       out.predError = 'No prediction for the real products: no readable number in ' + bad.join('; ') + '. Fix or fill these on page 2, then press Analyse again.'; delete out.pred; }
     else out.predRank = E.ranks(out.pred, true); }
   const rk = Object.values(R.ranking || {}).filter(x => x.valid);
@@ -2392,13 +2415,14 @@ function pearsonR(x, y) { const n = x.length; if (n < 3) return null; const mx =
 // into the product (so prompts and predictions use it) and keeps a note of what was done for the export.
 const FILL_RULES = [['none', "Doesn't have it"], ['avg', 'Average of the other products'], ['min', 'Minimum of the other products'], ['mode', 'Most common level of the others']];
 const isBlank = v => v == null || String(v).trim() === '';
-const specUnreadable = (p, a) => a.type === 'continuous' && !isBlank(p.display[a.name]) && isNaN(E.leadNum(p.display[a.name]));
-const specMissing = (p, a) => (isBlank(p.display[a.name]) && !(a.type === 'categorical' && p.level?.[a.name])) || specUnreadable(p, a);
+const specUnreadable = (p, a) => a.type === 'continuous' && !isBlank(p.display[a.name]) && isNaN(readSpec(a, p.display[a.name]).value);
+const levelUnset = (p, a) => a.type === 'categorical' && !isBlank(p.display[a.name]) && !p.level?.[a.name];
+const specMissing = (p, a) => (isBlank(p.display[a.name]) && !(a.type === 'categorical' && p.level?.[a.name])) || specUnreadable(p, a) || levelUnset(p, a);
 function fillValue(a, p, rule) { const others = S.val.products.filter(q => q !== p && !specMissing(q, a) && !(q.fills && q.fills[a.name]));
-  if (a.type === 'continuous') { const nums = others.map(q => E.leadNum(q.display[a.name])).filter(v => !isNaN(v)); if (!nums.length && rule !== 'none') return null;
-    const dec = Math.max(0, ...others.map(q => ((String(E.leadNum(q.display[a.name])).split('.')[1]) || '').length));
+  if (a.type === 'continuous') { const nums = others.map(q => readSpec(a, q.display[a.name]).value).filter(v => !isNaN(v)); if (!nums.length && rule !== 'none') return null;
+    const dec = Math.max(0, ...nums.map(v => ((String(v).split('.')[1]) || '').length));
     const v = rule === 'none' ? 0 : rule === 'min' ? Math.min(...nums) : +(nums.reduce((s, x) => s + x, 0) / nums.length).toFixed(Math.min(dec, 2));
-    const sample = others.find(q => !isNaN(E.leadNum(q.display[a.name])))?.display[a.name];
+    const sample = a.levels?.[0] || others.find(q => !isNaN(readSpec(a, q.display[a.name]).value))?.display[a.name];
     return { display: sample ? String(sample).replace(/-?\d+(?:[.,]\d+)?/, String(v)) : String(v) }; }
   const lv = a.levels; let L;
   if (rule === 'none') L = lv.find(l => /^(no|none|not|without)\b/i.test(l)) || lv[0];
@@ -2407,7 +2431,7 @@ function fillValue(a, p, rule) { const others = S.val.products.filter(q => q !==
   return { display: L, level: L }; }
 function pickOptions(a, p) { const others = S.val.products.filter(q => q !== p && !specMissing(q, a) && !(q.fills && q.fills[a.name])); const seen = new Map();
   others.forEach(q => { const v = a.type === 'categorical' ? (q.level?.[a.name] || q.display[a.name]) : q.display[a.name]; const k = String(v).trim(); if (k && !seen.has(k.toLowerCase())) seen.set(k.toLowerCase(), k); });
-  const list = [...seen.values()]; if (a.type === 'continuous') list.sort((x, y) => E.leadNum(x) - E.leadNum(y)); return list; }
+  let list = [...seen.values()]; if (a.type === 'continuous') { const au = attrUnit(a); list = [...new Set(list.map(v => readSpec(a, v).value).filter(v => !isNaN(v)))].sort((x, y) => x - y).map(v => a.levels?.[0] ? String(a.levels[0]).replace(/-?\d+(?:[.,]\d+)?/, String(v)) : String(v)); } else list = a.levels.slice(); return list; }
 function applyFill(p, a, rule) { if (rule.startsWith('pick:')) { const v = rule.slice(5); const orig = p.fills?.[a.name]?.original ?? p.display[a.name]; p.display[a.name] = v; if (a.type === 'categorical') { p.level = p.level || {}; p.level[a.name] = a.levels.find(l => l.toLowerCase() === v.toLowerCase()) || v; }
     p.fills = p.fills || {}; p.fills[a.name] = { rule: 'pick', label: 'Same as another product', value: v, original: orig || '' }; save(); return true; }
   const orig = p.display[a.name]; const f = fillValue(a, p, rule); if (!f) return false; p.display[a.name] = f.display; if (a.type === 'categorical') { p.level = p.level || {}; p.level[a.name] = f.level; }
@@ -2421,6 +2445,7 @@ function fillRows() { const o = []; S.val.products.forEach(p => Object.entries(p
       inp.addEventListener('change', () => { if (p.fills) delete p.fills[a.name]; save(); });   // typed by hand: no longer a fill
       if (f) { inp.insertAdjacentHTML('afterend', `<div class="fillnote">filled: ${esc(f.label.toLowerCase())} <button class="x" data-unfill="${inp.dataset.p}|${esc(a.name)}" title="Clear this fill">✕</button></div>`); return; }
       if (!specMissing(p, a)) return;
+      if (levelUnset(p, a)) { inp.classList.add('unread'); return; }
       const hasNone = a.type !== 'categorical' || a.levels.some(l => /^(no|none|not|without)\b/i.test(l));
       const rules = FILL_RULES.filter(([r]) => (a.type === 'categorical' ? r !== 'avg' : r !== 'mode') && (r !== 'none' || hasNone));
       const ruleOpts = rules.map(([v, l]) => { const f = fillValue(a, p, v); return f ? `<option value="${v}">${esc(l)} → ${esc(f.display)}</option>` : ''; }).join('');
@@ -2431,9 +2456,9 @@ function fillRows() { const o = []; S.val.products.forEach(p => Object.entries(p
     box.querySelectorAll('[data-fill]').forEach(sel => sel.onchange = () => { const [i, n] = sel.dataset.fill.split('|'); const p = S.val.products[+i], a = A.find(x => x.name === n); if (sel.value && !applyFill(p, a, sel.value)) alertMsg(`No other product has a value for ${a.name}, so that rule can't be used.`); renderVal(); });
     box.querySelectorAll('[data-unfill]').forEach(b => b.onclick = () => { const [i, n] = b.dataset.unfill.split('|'); clearFill(S.val.products[+i], A.find(x => x.name === n)); renderVal(); });
     const miss = missingSpecs().length, filled = fillRows().length;
-    box.insertAdjacentHTML('afterbegin', `<div class="msg ${miss ? 'err' : 'ok'}" style="margin:6px 0">${miss ? `<b>${miss} missing spec${miss === 1 ? '' : 's'}.</b>${missingSpecs().some(x => specUnreadable(x.p, x.a)) ? ` Some numeric cells have text with no number the Lab can read (e.g. "${esc(missingSpecs().filter(x => specUnreadable(x.p, x.a))[0].p.display[missingSpecs().filter(x => specUnreadable(x.p, x.a))[0].a.name])}"): write them as a number, e.g. "Up to 4 weeks", or pick a fill.` : ''} Choose how to fill each one (⚠ in the table) before you run: the conjoint predicts these products, and the OPP and storefront show them to the model.` : 'Every product has a value for every attribute.'}${filled ? ` ${filled} value${filled === 1 ? ' was' : 's were'} filled by a rule; each fill is listed in the export (Raw data → Validation fills).` : ''}</div>`); };
+    box.insertAdjacentHTML('afterbegin', `<div class="msg ${miss ? 'err' : 'ok'}" style="margin:6px 0">${miss ? `<b>${miss} missing spec${miss === 1 ? '' : 's'}.</b>${missingSpecs().some(x => specUnreadable(x.p, x.a)) ? ` Some numeric cells have text with no number the Lab can read (e.g. "${esc(missingSpecs().filter(x => specUnreadable(x.p, x.a))[0].p.display[missingSpecs().filter(x => specUnreadable(x.p, x.a))[0].a.name])}"): write them as a number, e.g. "Up to 4 weeks", or pick a fill.` : ''} ${missingSpecs().some(x => levelUnset(x.p, x.a)) ? ` Some category values aren't matched to a study level yet: pick the level in the small "⚠ choose level" box under the cell.` : ''} Choose how to fill each one (⚠ in the table) before you run: the conjoint predicts these products, and the OPP and storefront show them to the model.` : 'Every product has a value for every attribute.'}${filled ? ` ${filled} value${filled === 1 ? ' was' : 's were'} filled by a rule; each fill is listed in the export (Raw data → Validation fills).` : ''}</div>`); };
   function alertMsg(t) { if (typeof msg === 'function' && $('findOut')) msg('findOut', t, false); }
-  const st = document.createElement('style'); st.textContent = '.fillsel{font-size:11px;padding:2px;max-width:160px;border-color:#c0392b}.fillnote{font-size:11px;color:#8a5a00}input.unread{border-color:#c0392b;background:#fdecea}.fillnote .x{font-size:10px;padding:0 4px}'; document.head.appendChild(st); })();
+  const st = document.createElement('style'); st.textContent = '.fillsel{font-size:11px;padding:2px;max-width:160px;border-color:#c0392b}.fillnote{font-size:11px;color:#8a5a00}input.unread{border-color:#c0392b;background:#fdecea}small.conv{color:#1e6b3a;font-weight:600}.fillnote .x{font-size:10px;padding:0 4px}'; document.head.appendChild(st); })();
 PARTS.push(['valfills', 'Validation fills: missing specs and how each was filled']);
 (function () { const _pr = partRows; partRows = function (k) { return k === 'valfills' ? fillRows() : _pr(k); };
   const raw = EXPORT_BUNDLES.find(b => b.id === 'raw'); if (raw && !raw.parts.includes('valfills')) raw.parts.push('valfills'); })();

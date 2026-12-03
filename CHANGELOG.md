@@ -138,3 +138,8 @@ Not yet carried over from v3: Excel/PDF report export, finding products online f
 - Page 2: "Find real products online (recommended)" is the first, main button, with a "Start here" line explaining why real products matter for the validation.
 - Analyse never fails silently: every problem is listed on the Results page (✕ errors, ⚠ warnings), and the rest of the results are still drawn.
 - Tab title shows the version.
+
+## v6.4 (03 Dec 2026)
+- Validation products: numbers are read in the study's own unit. Days/months convert to weeks, kg to g, cm/mm to inches, MB/TB to GB; "7,8" reads as 7.8; "a month"/"one month" as 1 month. Page 2 shows the reading under each cell, in green when converted. A value in the wrong kind of unit is not guessed; it is marked missing. Before, only the first number was read, so "0.20 kg" counted as 0.2 g and "40 days" as 40 weeks.
+- A category value not matched to a study level (e.g. "side buttons" for Page buttons) now counts as missing until its level is chosen. The text the model sees is never changed.
+- Found in the 3 Dec Study 3 test run (Gemini 3.5 Flash-Lite). The model's answers were unaffected; only the prediction step read the specs wrongly.
