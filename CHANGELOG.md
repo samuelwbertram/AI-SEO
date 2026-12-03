@@ -164,3 +164,7 @@ Not yet carried over from v3: Excel/PDF report export, finding products online f
 
 ## v6.8 (03 Dec 2026)
 - Results summary: the "What if price didn't count?" check (range check) now sits at the end, after the per-prompt summaries, so the main OPP validation result comes first.
+
+## v6.9 (03 Dec 2026)
+- **Results page (as shown)** on Export & data: saves the Results page exactly as it looks (verdicts, correlation bars, tables) for the models and prompts in the study. Sections: Summary, Compare prompts and One model, all prompts by default (one per model); One model, Compare models and All details as extra ticks. HTML file (opens in any browser, folded sections opened) or PDF (print dialog). A header lists the study, models, prompts, save time and Lab version. The Results page on screen is left as it was.
+- `tests/v69_test.py`.

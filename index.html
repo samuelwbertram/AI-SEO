@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM Conjoint Lab v6.8</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM Conjoint Lab v6.9</title>
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#e3e1dc;--acc:#2f5d50;--acc2:#e7efe9;--warn:#a1462f;--warnbg:#fbeee9;--ok:#2f6d3a;}
 *{box-sizing:border-box}
@@ -58,7 +58,7 @@ canvas.store{max-width:100%;border:1px solid var(--line);border-radius:6px}
 #tip{display:none;position:absolute;z-index:99;max-width:360px;background:#1d1d1f;color:#f2f2f2;padding:10px 12px;border-radius:8px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .navrow{display:flex;justify-content:space-between;margin:6px 0 30px}
 td input{padding:4px 6px}</style></head><body>
-<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.8 (updated 03 Dec 2026 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
+<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.9 (updated 03 Dec 2026 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
 <nav id="tabs">
   <button data-t="study" class="on"><span class="n">1</span>Study</button>
   <button data-t="products"><span class="n">2</span>Products</button>
@@ -245,6 +245,12 @@ td input{padding:4px 6px}</style></head><body>
       <button class="b sec" id="expAll">Tick all</button><button class="b" id="expGo">Export</button></div>
     <div id="expParts" class="row" style="margin-top:10px"></div>
     <div id="expMsg"></div>
+  </div>
+  <div class="card" id="rpCard">
+    <h2>Results page (as shown) <span class="info" data-tip="Saves the Results page exactly as it looks (verdicts, correlation bars, tables) for the models and prompts in this study. HTML opens in any browser and can be emailed or put on Drive; PDF opens the print dialog (choose Save as PDF).">i</span></h2>
+    <div class="row" id="rpTabs"></div>
+    <div class="row"><label>Format <select id="rpFmt"><option value="html">HTML file (opens in any browser)</option><option value="pdf">PDF (print dialog: choose Save as PDF)</option></select></label><button class="b" id="rpGo">Save results page</button></div>
+    <div id="rpMsg"></div>
   </div>
   <div class="card">
     <h2>Bring in existing data <span class="info" data-tip="Load a results CSV from the old tool (e.g. a Study 2 run) as if it were a model. It's analysed exactly like a new run, so you can check this tool against your SPSS output and set old and new models side by side. Uses the study attributes on page 1.">i</span></h2>
@@ -2608,7 +2614,7 @@ function rangeCardHTML(list) { const iss = rangeIssues(); const ph = (list || []
   const byAttr = {}; iss.forEach(x => (byAttr[x.attr] = byAttr[x.attr] || []).push(x));
   return `<div class="card rangecard"><h3 style="margin-top:0">Range check ${infoTip('The conjoint only tested each attribute between its lowest and highest level. For a real product outside that range, the Lab extends the effect in a straight line, which can make predictions unreliable. Keep validation products inside the tested ranges, or widen the levels.')}</h3>
     ${iss.length ? `<p><b>${iss.length} real spec${iss.length === 1 ? '' : 's'} fall outside what the conjoint tested</b>, so predictions for those products are extrapolated:</p><ul class="sumlist">${Object.entries(byAttr).map(([k, xs]) => `<li><b>${esc(k)}</b> (tested ${xs[0].lo}–${xs[0].hi}${xs[0].unit ? ' ' + esc(xs[0].unit) : ''}): ${xs.map(x => `${esc(x.product)} ${x.value}`).join(', ')}</li>`).join('')}</ul>` : '<p>Every real spec is inside the tested ranges.</p>'}
-    ${ph.length ? `<div class="sumq">What if ${esc(ph[0].h.attr.toLowerCase())} didn't count? <span class="hint">(OPP validation, not the storefront)</span></div><p class="hint">The same predicted-vs-OPP check as in each summary below, recalculated as if every product cost the same (${ph[0].h.mid}, the middle of the tested range). The "as is" figure is the real check.</p><ul class="sumlist">${ph.map(({ a, h }) => `<li>${esc(a.label)}: ${corrHTML(h.rho)} ${pHTML(h.p)} <span class="hint">(as is: ρ = ${a.rhoRank == null ? '—' : a.rhoRank.toFixed(2)})</span></li>`).join('')}</ul><p class="hint">If the match rises a lot when price doesn't count, the model weighs price more in the conjoint than when it ranks the real products.</p>` : ''}</div>`; }
+    ${ph.length ? `<div class="sumq">What if ${esc(ph[0].h.attr.toLowerCase())} didn't count? <span class="hint">(OPP validation, not the storefront)</span></div><p class="hint">The same predicted-vs-OPP check as in the summary above, recalculated as if every product cost the same (${ph[0].h.mid}, the middle of the tested range). The "as is" figure is the real check.</p><ul class="sumlist">${ph.map(({ a, h }) => `<li>${esc(a.label)}: ${corrHTML(h.rho)} ${pHTML(h.p)} <span class="hint">(as is: ρ = ${a.rhoRank == null ? '—' : a.rhoRank.toFixed(2)})</span></li>`).join('')}</ul><p class="hint">If the match rises a lot when price doesn't count, the model weighs price more in the conjoint than when it ranks the real products.</p>` : ''}</div>`; }
 function rangeCheckRows() { const out = rangeIssues().map(x => ({ Row: 'Outside tested range', Product: x.product, Attribute: x.attr, Value: x.value, TestedMin: x.lo, TestedMax: x.hi, Unit: x.unit }));
   expUnits().forEach(u => { const a = S.fits[u.key], h = priceHeld(a); if (h) out.push({ Row: 'Match with price held constant', Run: u.label, Attribute: h.attr, HeldAt: h.mid, SpearmanRho: h.rho, RhoP: h.p, RhoAsIs: a.rhoRank ?? '' }); }); return out; }
 
@@ -2679,7 +2685,37 @@ function brandLeaks() { const W = brandWords(); if (!W.length) return []; const 
     if (L.length) box.insertAdjacentHTML('afterbegin', `<div class="msg err" style="margin:6px 0"><b>Brand names the model would see (${L.length}).</b> Products must be neutral: rewrite these cells without the brand or product-line name. ${L.map(x => `${esc(x.p)} · ${esc(x.col)}: “${esc(x.text)}” (contains “${esc(x.word)}”)`).join('; ')}</div>`); };
   const _ls = launchStudy; launchStudy = async function () { const L = brandLeaks(); if (L.length) { showTab('run'); log(`⚠ Brand names in ${L.length} product cell${L.length === 1 ? '' : 's'} the model sees: ${L.map(x => x.p + ' ' + x.col + ' ("' + x.word + '")').join(', ')}. Fix them on page 2 for neutral products.`); if (!confirmV5(`${L.length} product cell(s) the model sees contain brand names:\n${L.map(x => x.p + ' · ' + x.col + ': ' + x.text).join('\n')}\n\nRun anyway?`)) return log('■ Launch stopped: fix the brand names on page 2 first.'); } return _ls(); }; })();
 
-(async () => { await IDB.open(); const s = await IDB.get('state'); if (s) S = { ...DEFAULT(), ...s }; presets = (await IDB.get('presets')) || {}; try { keys = JSON.parse(localStorage.getItem('conjointLabV5.keys') || '{}'); } catch (e) {} if (S.settings.assistModel === 'openai/gpt-4o-mini') S.settings.assistModel = 'claude-opus-5-5'; S.val.products.forEach(p => { if (p.source) p.source = ''; }); renderPresets(); syncAll(); initHelperSelect(); initV54(); initV54b(); initExportBundles(); verifyInit(); guideInit(); launchInit(); })();
+
+// ================= v6.9: Results page export (as shown on screen) =================
+const RP_TABS = [['summary', 'Summary', 1], ['prompts', 'Compare prompts', 1], ['within', 'One model, all prompts', 1], ['one', 'One model', 0], ['models', 'Compare models', 0], ['all', 'All details', 0]];
+let rpTicked = new Set(RP_TABS.filter(t => t[2]).map(t => t[0]));
+function rpRenderTicks() { const h = $('rpTabs'); if (!h) return; h.innerHTML = RP_TABS.map(([k, l, d]) => `<label><input type="checkbox" data-rp="${k}"${rpTicked.has(k) ? ' checked' : ''}> ${l}${d ? '' : ' <span class="hint">(long)</span>'}</label>`).join(' ');
+  h.querySelectorAll('[data-rp]').forEach(c => c.onchange = () => { c.checked ? rpTicked.add(c.dataset.rp) : rpTicked.delete(c.dataset.rp); }); }
+function resultsPageSections(keys) { const saveTab = resTab, saveSub = $('resSub').value, secs = [], skipped = [];
+  try { RP_TABS.filter(t => keys.includes(t[0])).forEach(([k, label]) => { resTab = k; renderResults();
+      if (resTab !== k) { skipped.push(label); return; }
+      const opts = ['one', 'within', 'models'].includes(k) ? [...$('resSub').options].map(o => [o.value, o.text]) : [];
+      (opts.length ? opts : [[null, '']]).forEach(([v, sub]) => { if (v != null) { $('resSub').value = v; renderResults(); }
+        const pl = $('promptLine'), line = pl && pl.innerHTML && (k === 'summary' || k === 'models') ? `<p class="hint">${pl.innerHTML}</p>` : '';
+        secs.push({ key: k, title: label + (opts.length > 1 ? ' · ' + sub : ''), html: line + $('resOut').innerHTML }); }); });
+  } finally { resTab = saveTab; renderResults(); if (saveSub && [...$('resSub').options].some(o => o.value === saveSub)) { $('resSub').value = saveSub; renderResults(); } }
+  return { secs, skipped }; }
+function resultsPageHTML(keys) { if (!Object.keys(S.fits || {}).length) throw new Error('Press Analyse on the Results page first.');
+  const { secs, skipped } = resultsPageSections(keys); if (!secs.length) throw new Error('None of the ticked sections are available for this study.');
+  const css = [...document.querySelectorAll('style')].map(x => x.textContent).join('\n');
+  const U = units(), models = [...new Set(U.map(u => u.m.label))], conds = [...new Set(U.map(u => u.c.label))];
+  const body = secs.map(x => `<section class="rp"><h2 class="rph">${esc(x.title)}</h2>${x.html}</section>`).join('')
+    .replace(/<details(?![^>]*\bopen\b)/g, '<details open').replace(/data-tip=/g, 'title=');
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(S.projName)} · results</title><style>${css}
+  body{max-width:1150px;margin:0 auto;padding:24px;background:#fff} .rp{margin:0 0 28px} .rph{border-bottom:2px solid #2f5d50;padding-bottom:4px;margin-top:28px} .rphead{margin-bottom:12px} .rphead p{margin:3px 0}
+  section.rp{display:block!important} button,select,input{display:none!important} @media print{.rp{break-inside:auto} .rph{break-before:page} .rp:first-of-type .rph{break-before:auto}}</style></head>
+  <body><div class="rphead"><h1>${esc(S.projName)}: results</h1><p>${esc(S.study.product)} · ${S.study.attrs.length} attributes · ${S.design ? S.design.length : 0} conjoint pairs${S.study.counterbalance ? ' (each asked in both orders)' : ''} · ${S.val.products.length} validation products</p>
+  <p>Models: ${esc(models.join(', '))} · Prompts: ${esc(conds.join(', '))}</p><p class="hint">Saved ${esc(new Date().toLocaleString())} from LLM Conjoint Lab ${esc((document.querySelector('header .sub')?.textContent || '').split(' ')[0])}. Analysed by fixed rules (no AI).${skipped.length ? ' Not available for this study: ' + esc(skipped.join(', ')) + '.' : ''}</p></div>${body}</body></html>`; }
+function rpInit() { rpRenderTicks(); if (!$('rpGo')) return; $('rpGo').onclick = () => { try { const keys = [...rpTicked]; if (!keys.length) throw new Error('Tick at least one section.'); const html = resultsPageHTML(keys), name = `${fn(S.projName)}_results_${stamp()}`;
+    if ($('rpFmt').value === 'pdf') { const w = window.open('', '_blank'); if (!w) throw new Error('Allow pop-ups for this page to make the PDF.'); w.document.write(html.replace('</body>', '<script>setTimeout(()=>print(),400)<\/script></body>')); w.document.close(); msg('rpMsg', 'Opened: choose "Save as PDF" in the print dialog.'); }
+    else { download(name + '.html', html, 'text/html'); msg('rpMsg', 'Downloaded ' + name + '.html'); } } catch (e) { msg('rpMsg', e.message, false); } }; }
+
+(async () => { await IDB.open(); const s = await IDB.get('state'); if (s) S = { ...DEFAULT(), ...s }; presets = (await IDB.get('presets')) || {}; try { keys = JSON.parse(localStorage.getItem('conjointLabV5.keys') || '{}'); } catch (e) {} if (S.settings.assistModel === 'openai/gpt-4o-mini') S.settings.assistModel = 'claude-opus-5-5'; S.val.products.forEach(p => { if (p.source) p.source = ''; }); renderPresets(); syncAll(); initHelperSelect(); initV54(); initV54b(); initExportBundles(); verifyInit(); guideInit(); launchInit(); rpInit(); })();
 
 </script>
 </body></html>
