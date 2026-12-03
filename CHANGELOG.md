@@ -131,3 +131,10 @@ Rebuilt from the v2/v3 design notes (the v3 HTML file was not saved locally). Fi
 - Exports: CSVs, SPSS syntax, project and study files. Autosave in the browser.
 
 Not yet carried over from v3: Excel/PDF report export, finding products online from a link, Study 2 legacy import with its exact prompt wording (needs the Study 2 files).
+
+## v6.3 (03 Dec 2026)
+- Validation products: a numeric cell with text but no readable number (e.g. "Up to one month") now counts as a missing spec: highlighted in red, with a "no number here: fill how?" choice. Before, it silently broke Analyse.
+- Fill dropdown shows the value each rule would give (e.g. "Average of the other products → Up to 4 weeks") and lists the values other products already have, to pick one directly. The fills export keeps the original text.
+- Page 2: "Find real products online (recommended)" is the first, main button, with a "Start here" line explaining why real products matter for the validation.
+- Analyse never fails silently: every problem is listed on the Results page (✕ errors, ⚠ warnings), and the rest of the results are still drawn.
+- Tab title shows the version.
