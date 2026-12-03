@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM Conjoint Lab v6.5</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM Conjoint Lab v6.6</title>
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#e3e1dc;--acc:#2f5d50;--acc2:#e7efe9;--warn:#a1462f;--warnbg:#fbeee9;--ok:#2f6d3a;}
 *{box-sizing:border-box}
@@ -58,7 +58,7 @@ canvas.store{max-width:100%;border:1px solid var(--line);border-radius:6px}
 #tip{display:none;position:absolute;z-index:99;max-width:360px;background:#1d1d1f;color:#f2f2f2;padding:10px 12px;border-radius:8px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .navrow{display:flex;justify-content:space-between;margin:6px 0 30px}
 td input{padding:4px 6px}</style></head><body>
-<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.5 (updated 03 Dec 2026 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
+<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.6 (updated 03 Dec 2026 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
 <nav id="tabs">
   <button data-t="study" class="on"><span class="n">1</span>Study</button>
   <button data-t="products"><span class="n">2</span>Products</button>
@@ -813,7 +813,7 @@ function predValue(a, p) { return a.type === 'continuous' ? readSpec(a, p.displa
 function productForPrediction(p) { const o = {}; S.study.attrs.forEach(a => o[a.name] = { display: a.type === 'categorical' ? (p.level?.[a.name] ?? '') : p.display[a.name], value: predValue(a, p) }); return o; }
 function conjointTask(pair, order) { const [A, B] = order === 'AB' ? [pair.p1, pair.p2] : [pair.p2, pair.p1]; return { type: 'conjoint', A, B, prompt: E.legacyConjointPrompt(S.study.product, S.study.attrs, A, B) }; }
 function storePage(trial) { return E.shuffle(S.val.products, E.rng((+S.study.seed || 1) * 100003 + trial)); }
-function showHeaders() { return ['Name', ...S.study.attrs.flatMap(a => [a.name, ...Object.keys(a.also || {})]).filter(n => S.val.headers.includes(n))]; }
+function showHeaders() { return ['Name', ...S.study.attrs.flatMap(a => [a.name, ...Object.keys(a.also || {})]).filter(n => S.val.headers.includes(n) && S.val.products.some(p => String(p.display?.[n] ?? '').trim()))]; }   // v6.6: a column with no values is not shown (was "Resolution: undefined")
 function drawPage(order) { const cv = $('sfCanvas'), cols = Math.max(1, +S.tasks.cols || 5), heads = showHeaders().slice(1), rows = Math.ceil(order.length / cols), W = cardWidth(order, heads), H = 80 + 28 * heads.length, pad = 16;
   cv.width = cols * W + (cols + 1) * pad; cv.height = rows * H + (rows + 1) * pad + 56; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#1d1d1f'; g.font = 'bold 26px Arial'; g.fillText(S.study.product + 's', pad, 38);
   order.forEach((p, k) => { const x = pad + (k % cols) * (W + pad), y = 56 + pad + Math.floor(k / cols) * (H + pad); g.strokeStyle = '#c9c6bf'; g.lineWidth = 2; g.strokeRect(x, y, W, H); g.fillStyle = '#f0eee9'; g.fillRect(x + 1, y + 1, W - 2, 44); g.fillStyle = '#1d1d1f'; g.font = 'bold 22px Arial'; g.fillText(p.name, x + 12, y + 31);
@@ -2664,6 +2664,18 @@ function allDetailsHTML() { const MAX = 200;
   .stats2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:8px 0 12px} .stats2>div{border:1px solid #e3e0d8;border-radius:8px;padding:8px 10px}
   details.extra{margin-top:8px} details.extra>summary{cursor:pointer;color:#555;font-weight:600} .rangecard{border-left:4px solid #e0b04a;background:#fffaf0}
   #tip{white-space:pre-wrap;max-width:420px}`; document.head.appendChild(st); })();
+
+
+// ================= v6.6: brand-name leak check (the model must only see neutral names) =================
+const BRAND_STOP = new Set(['ereader', 'reader', 'black', 'white', 'graphite', 'colour', 'color', 'edition', 'signature', 'gen', 'with', 'and', 'the', 'pro', 'plus', 'lite', 'mini', 'max', 'new', 'model', 'inch', 'inches', 'display', 'screen', 'stormy', 'blue', 'green', 'pink', 'grey', 'gray', 'sand', 'jade', 'raspberry', 'matcha']);
+function brandWords() { const w = new Set(); S.val.products.forEach(p => String(p.display?.['Brand and model'] || '').toLowerCase().split(/[^a-z]+/).forEach(t => { if (t.length >= 4 && !BRAND_STOP.has(t)) w.add(t); })); return [...w]; }
+function brandLeaks() { const W = brandWords(); if (!W.length) return []; const cols = showHeaders().filter(h => h !== 'Name'), out = [];
+  S.val.products.forEach(p => { const nm = String(p.name).toLowerCase(); W.forEach(w => { if (nm.includes(w)) out.push({ p: p.name, col: 'Name', word: w, text: p.name }); });
+    cols.forEach(c => { const v = String(p.display?.[c] ?? ''), lv = v.toLowerCase(); W.forEach(w => { if (new RegExp('\\b' + w + '\\b').test(lv)) out.push({ p: p.name, col: c, word: w, text: v }); }); }); });
+  return out; }
+(function () { const _rv = renderVal; renderVal = function () { _rv(); const box = $('valTable'); if (!box || !S.val.products.length) return; const L = brandLeaks();
+    if (L.length) box.insertAdjacentHTML('afterbegin', `<div class="msg err" style="margin:6px 0"><b>Brand names the model would see (${L.length}).</b> Products must be neutral: rewrite these cells without the brand or product-line name. ${L.map(x => `${esc(x.p)} · ${esc(x.col)}: “${esc(x.text)}” (contains “${esc(x.word)}”)`).join('; ')}</div>`); };
+  const _ls = launchStudy; launchStudy = async function () { const L = brandLeaks(); if (L.length) { showTab('run'); log(`⚠ Brand names in ${L.length} product cell${L.length === 1 ? '' : 's'} the model sees: ${L.map(x => x.p + ' ' + x.col + ' ("' + x.word + '")').join(', ')}. Fix them on page 2 for neutral products.`); if (!confirmV5(`${L.length} product cell(s) the model sees contain brand names:\n${L.map(x => x.p + ' · ' + x.col + ': ' + x.text).join('\n')}\n\nRun anyway?`)) return log('■ Launch stopped: fix the brand names on page 2 first.'); } return _ls(); }; })();
 
 (async () => { await IDB.open(); const s = await IDB.get('state'); if (s) S = { ...DEFAULT(), ...s }; presets = (await IDB.get('presets')) || {}; try { keys = JSON.parse(localStorage.getItem('conjointLabV5.keys') || '{}'); } catch (e) {} if (S.settings.assistModel === 'openai/gpt-4o-mini') S.settings.assistModel = 'claude-opus-5-5'; S.val.products.forEach(p => { if (p.source) p.source = ''; }); renderPresets(); syncAll(); initHelperSelect(); initV54(); initV54b(); initExportBundles(); verifyInit(); guideInit(); launchInit(); })();
 

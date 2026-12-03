@@ -151,3 +151,7 @@ Not yet carried over from v3: Excel/PDF report export, finding products online f
 - "Holds in" renamed "Agree?": "All 3 ↑" / "All 3 ↓" / "2 of 3".
 - New "All details" tab: every export table, viewable in Results.
 - Range check: lists real specs outside the conjoint's tested ranges, plus a diagnostic match with price held at the middle of its range. New export part.
+
+## v6.6 (03 Dec 2026)
+- Brand-name check: page 2 lists any product cell the model sees that contains a brand or product-line word from "Brand and model" (e.g. "With Kobo Stylus 2", "Paperwhite display"); Launch warns and asks before running. Found in the 3 Dec Study 3 test (4 cells). Names themselves were already neutral (P01–P10) and the Brand and model column is never sent.
+- A product column with no values is no longer sent to the model (every product showed "Resolution: undefined").
