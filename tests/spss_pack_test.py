@@ -43,6 +43,10 @@ def main():
         ok.append((f"utility {row['RunID']} {row['Product']}", m and abs(float(m.group(1)) - float(row['PredictedUtility'])) < 1e-3))
         m2 = re.search(r'\|' + re.escape(row['RunID']) + r'\|' + re.escape(row['Product']) + r'\s*\|\s*[\d.]+\|\s*([\d.]+)\|\s*\d\|\s*(\d+)\|', out)
         ok.append((f"storefront picks/rank {row['RunID']} {row['Product']}", m2 and float(m2.group(1)) == float(row['StorefrontRank']) and int(m2.group(2)) == int(row['StorefrontPicks'])))
+    oc = sorted(rd('opp_check.csv'), key=lambda r: r['RunID']) if (sp / 'expected' / 'opp_check.csv').exists() else []
+    got = re.findall(r'RANK of NegMeanRank\s+Pearson\s*\|\s*(-?\d*\.\d+)', out)   # STEP 8 Spearman (correlation of the ranks), one table per RunID in RunID order
+    for k, row in enumerate(oc):
+        ok.append((f"STEP 8 Spearman rho {row['RunID']} (PSPP {got[k] if k < len(got) else '-'} vs tool {float(row['SpearmanRho']):.3f})", k < len(got) and abs(float(got[k]) - float(row['SpearmanRho'])) < 1e-3))
     ok.append(('no PSPP errors apart from OMS/COXREG', not errs))
     for k, v in ok: print(('PASS  ' if v else 'FAIL  ') + k)
     if errs: print('\n'.join(errs[:10]))

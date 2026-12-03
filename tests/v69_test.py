@@ -29,7 +29,7 @@ async def main():
         check(r['sections'][:1] == ['Summary'] and any(s.startswith('Compare prompts') for s in r['sections']) and sum(s.startswith('One model, all prompts') for s in r['sections']) == 2, 'Default sections: Summary, Compare prompts, One model all prompts (one per model)')
         check(r['allOpen'], 'Folded sections (e.g. Extra: storefront) are opened in the saved page')
         check(r['stateKept'], 'The Results page on screen is left as it was')
-        check('Sim A' in r['header'] and 'Prompts:' in r['header'] and 'v6.9' in r['header'], 'Header lists models, prompts and the Lab version')
+        check('Sim A' in r['header'] and 'Prompts:' in r['header'] and 'LLM Conjoint Lab v6.' in r['header'], 'Header lists models, prompts and the Lab version')
         dl = await pg.evaluate("""() => { let got = null; const d0 = download; download = (n, data, t) => { got = { n, size: String(data).length, t }; }; showTab('data'); $('rpFmt').value = 'html'; $('rpGo').click(); download = d0; return { got, msg: $('rpMsg').innerText, ticks: [...document.querySelectorAll('[data-rp]')].filter(c => c.checked).map(c => c.dataset.rp) }; }""")
         print(dl)
         check(dl['got'] and dl['got']['n'].endswith('.html') and dl['got']['size'] > 5000 and dl['ticks'] == ['summary', 'prompts', 'within'], 'Export & data button saves an .html file, default ticks right')

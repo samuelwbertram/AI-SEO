@@ -8,6 +8,9 @@ and prints PASS or CHECK for each check. Nothing here uses the tool's code.
            predicted shares re-computed from those coefficients and data/products.csv
   Check C  conjoint vs storefront: observed shares, Spearman rho, mean share gap, top pick, and the
            position model (conditional logit: product + page row + page column, one stratum per trial)
+  Check D  the headline validation (OPP): mean OPP rank and times ranked #1 of each real product from the raw rankings,
+           predicted utilities from your own re-fit, Spearman rho (predicted rank vs actual OPP rank) and Pearson r with
+           their p-values; relative importance per run; and the prompt comparison (z tests and importance changes)
 
 Usage (from the unzipped pack folder, or pass its path):
     pip install pandas numpy scipy statsmodels
@@ -17,7 +20,7 @@ import hashlib, json, sys
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from scipy.stats import spearmanr
+from scipy.stats import spearmanr, rankdata, t as tdist
 import statsmodels.api as sm
 from statsmodels.discrete.conditional_models import ConditionalLogit
 
@@ -39,6 +42,14 @@ long = read('data/storefront_long.csv') if (pack / 'data/storefront_long.csv').s
 comp = read('tool_results/storefront_comparison.csv') if (pack / 'tool_results/storefront_comparison.csv').stat().st_size > 5 else pd.DataFrame()
 summ = read('tool_results/summary.csv')
 clog_tool = read('tool_results/storefront_clogit.csv') if (pack / 'tool_results/storefront_clogit.csv').stat().st_size > 5 else pd.DataFrame()
+def opt(p): return read(p) if (pack / p).exists() and (pack / p).stat().st_size > 5 else pd.DataFrame()
+opp, opp_prod, opp_sum, imp_tool = opt('data/opp_rankings.csv'), opt('tool_results/opp_products.csv'), opt('tool_results/opp_summary.csv'), opt('tool_results/importance.csv')
+cmp_terms, cmp_imp = opt('tool_results/prompt_comparison_terms.csv'), opt('tool_results/prompt_comparison_importance.csv')
+TOL_D = 1e-6
+def corr_p(r, n):   # two-tailed p from the t distribution with n - 2 df (as SPSS and the tool do)
+    if abs(r) >= 1: return 0.0
+    tt = r * np.sqrt((n - 2) / (1 - r * r)); return float(2 * tdist.sf(abs(tt), n - 2))
+own_fits, own_imp = {}, {}
 
 dvars = [f['difference'] for f in manifest['features']]
 xvars = [f['product'] for f in manifest['features']]
@@ -62,6 +73,7 @@ for run in manifest['runs']:
         out(f"  Check A · conjoint, {len(d)} answers. Largest difference: B {db:.2e}, SE {ds:.2e}")
         for _, r in t.iterrows(): out(f"      {r['Variable'][:38]:38s} tool {r['B_tool']:12.6f}  own {r['B_own']:12.6f}")
         verdict(len(t) == len(own) and db < TOL_COEF and ds < TOL_COEF, 'A: coefficients and SEs match the tool')
+        own_fits[rid] = own.set_index('Variable')
     else: out('  Check A · no conjoint answers for this run (skipped)')
     # ---------------- Check B ----------------
     L = locks[locks['RunID'] == rid] if len(locks) else locks
@@ -120,6 +132,55 @@ for run in manifest['runs']:
             verdict(len(both) == len(Xc.columns) and gap < TOL_CLOGIT, 'C3: position model (conditional logit) matches the tool', f'largest gap {gap:.2e}')
         else: out('  [NOTE] C3: too few trials or only one product ever chosen; no position model')
     else: out('  Check C · no storefront trials or no locked prediction for this run (skipped)')
+    # ---------------- Check D ----------------
+    Rk = opp[opp['RunID'] == rid] if len(opp) else opp
+    if len(Rk) and own is not None and len(opp_prod):
+        tp = opp_prod[opp_prod['RunID'] == rid].set_index('Product').reindex(products)
+        Rk = Rk.assign(Product=Rk['Product'].astype(str)); n_rank = Rk['RankingRun'].nunique()
+        mean = Rk.groupby('Product')['Position'].mean().reindex(products).values
+        first = Rk[Rk['Position'] == 1].groupby('Product').size().reindex(products).fillna(0).values
+        out(f"  Check D · OPP, {n_rank} valid rankings of {len(products)} real products")
+        verdict(np.abs(mean - tp['MeanOPPRank'].values.astype(float)).max() < TOL_D and np.array_equal(first.astype(int), tp['TimesRankedFirst'].values.astype(int))
+                and n_rank == int(tp['Rankings'].iloc[0]), 'D1: mean OPP rank and times ranked #1 (from the raw rankings) match the tool')
+        Bv = own['B'].values[1:]; U = prods[xvars].astype(float).values @ Bv
+        pr_own = rankdata(-U, method='average')
+        verdict(np.abs(U - tp['PredictedUtility'].values.astype(float)).max() < TOL_D and np.abs(pr_own - tp['PredictedRank'].values.astype(float)).max() < 1e-9,
+                'D2: predicted utility and rank of each real product, from your own re-fit, match the tool', f"largest utility gap {np.abs(U - tp['PredictedUtility'].values.astype(float)).max():.2e}")
+        n = len(products); rho = float(np.corrcoef(rankdata(-U), rankdata(mean))[0, 1]); r = float(np.corrcoef(U, -mean)[0, 1])
+        s = opp_sum[opp_sum['RunID'] == rid].iloc[0]
+        for _, pp in pd.DataFrame({'Product': products, 'Predicted': pr_own, 'MeanOPPRank': mean, 'First': first.astype(int)}).sort_values('Predicted').iterrows():
+            out(f"      {pp['Product']:12s} predicted rank {pp['Predicted']:4.1f}   mean OPP rank {pp['MeanOPPRank']:6.3f}   ranked #1 {pp['First']}")
+        out(f"  Predicted vs actual OPP rank: rho {rho:.4f} (p {corr_p(rho, n):.4f})   utility vs mean OPP rank: r {r:.4f} (p {corr_p(r, n):.4f})")
+        out(f"  Tool:                          rho {float(s['SpearmanRho']):.4f} (p {float(s['SpearmanP']):.4f})                          r {float(s['PearsonR']):.4f} (p {float(s['PearsonP']):.4f})")
+        verdict(abs(rho - float(s['SpearmanRho'])) < TOL_D and abs(corr_p(rho, n) - float(s['SpearmanP'])) < TOL_D and abs(r - float(s['PearsonR'])) < TOL_D and abs(corr_p(r, n) - float(s['PearsonP'])) < TOL_D,
+                'D3: rho, r and their p-values match the tool (the headline OPP result)')
+    elif len(opp): out('  Check D · no OPP rankings for this run (skipped)')
+    # D4: relative importance from your own coefficients (continuous: |B| x tested span; categorical: range of the level effects, reference = 0)
+    It = imp_tool[imp_tool['RunID'] == rid] if len(imp_tool) else imp_tool
+    if len(It) and own is not None:
+        Bd = dict(zip(own['Variable'], own['B'])); rng = {}
+        for _, a in It.iterrows():
+            fs = [f for f in manifest['features'] if f['attribute'] == a['Attribute']]
+            if a['Type'] == 'continuous': rng[a['Attribute']] = abs(Bd[fs[0]['difference']]) * float(a['Span'])
+            else: lv = [0.0] + [Bd[f['difference']] for f in fs]; rng[a['Attribute']] = max(lv) - min(lv)
+        tot = sum(rng.values()); pct = {k: 100 * v / tot for k, v in rng.items()}; own_imp[rid] = pct
+        gap = max(abs(pct[a['Attribute']] - float(a['ImportancePct'])) for _, a in It.iterrows())
+        out('  Relative importance (own): ' + ', '.join(f"{k} {v:.1f}%" for k, v in sorted(pct.items(), key=lambda kv: -kv[1])))
+        verdict(gap < TOL_D, 'D4: relative importance of every attribute matches the tool', f'largest gap {gap:.2e} pts')
+
+# D5: prompt comparison (each prompt vs its comparison prompt, same model): z test for every term and the change in relative importance
+if len(cmp_terms):
+    out(); out('=== Prompt comparison (Check D5) ===')
+    for (rb, rp), g in cmp_terms.groupby(['RunID_Base', 'RunID_Prompt'], sort=False):
+        if rb not in own_fits or rp not in own_fits: out(f'  [NOTE] D5: {rp} vs {rb} needs both runs re-fitted (skipped)'); continue
+        fb, fp = own_fits[rb], own_fits[rp]
+        z = [(fp.loc[v, 'B'] - fb.loc[v, 'B']) / np.sqrt(fb.loc[v, 'SE'] ** 2 + fp.loc[v, 'SE'] ** 2) for v in g['Variable']]
+        zgap = float(np.max(np.abs(np.array(z) - g['z_Difference'].astype(float).values)))
+        ci = cmp_imp[(cmp_imp['RunID_Base'] == rb) & (cmp_imp['RunID_Prompt'] == rp)]
+        cgap = max(abs((own_imp[rp][a['Attribute']] - own_imp[rb][a['Attribute']]) - float(a['ChangePts'])) for _, a in ci.iterrows()) if len(ci) and rb in own_imp and rp in own_imp else np.inf
+        out(f"  {rp}  vs  {rb}")
+        for _, a in ci.iterrows(): out(f"      {a['Attribute'][:24]:24s} {own_imp[rb][a['Attribute']]:6.2f}% -> {own_imp[rp][a['Attribute']]:6.2f}%  change {own_imp[rp][a['Attribute']] - own_imp[rb][a['Attribute']]:+7.2f} pts (tool {float(a['ChangePts']):+7.2f})")
+        verdict(zgap < 1e-4 and cgap < TOL_D, 'D5: z test of every weight and the change in relative importance match the tool', f'largest gaps: z {zgap:.2e}, importance {cgap:.2e} pts')
 
 out(); out(f"SUMMARY: {status['PASS']} PASS, {status['CHECK']} CHECK")
 (pack / 'verify_report_python.txt').write_text('\n'.join(lines), encoding='utf-8')

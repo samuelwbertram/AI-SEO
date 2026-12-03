@@ -1,5 +1,11 @@
 # Changelog
 
+## v6.10 — 3 Dec 2026
+- **Verification pack, Check D** (Python, R and SPSS): the headline OPP result is now checked outside the tool. D1 mean OPP rank and times ranked #1 from the raw rankings; D2 each real product's predicted utility and rank from your own re-fit; D3 Spearman's ρ (predicted vs actual OPP rank) and Pearson's r with their p-values; D4 relative importance of every attribute; D5 the prompt comparison (z test of every weight and the change in importance between prompts). SPSS covers D1 to D3. New pack files: data/opp_rankings.csv, data/products_by_run.csv, tool_results/opp_products.csv, opp_summary.csv, importance.csv, prompt_comparison_terms.csv, prompt_comparison_importance.csv.
+- **SPSS STEP 8** (full SPSS export) now reports the headline numbers as the tool does: Spearman's ρ between predicted utility and minus the mean OPP rank (positive = the prediction matched) and Pearson's r, each with its two-tailed p, plus predicted vs actual rank per product. New expected/opp_check.csv to compare against.
+- "One model, all prompts" now says prompts, not models ("Which preferences hold across prompts? (3 prompts, GPT-6 Luna)").
+- VALIDATION.md and the Verify page describe Check D. `tests/v610_test.py`.
+
 ## v6.9 — 3 Dec 2026
 - **Results page (as shown)** on Export & data: saves the Results page exactly as it looks (verdicts, correlation bars, tables) for the models and prompts in the study. Sections: Summary, Compare prompts and One model, all prompts by default (one per model); One model, Compare models and All details as extra ticks. HTML file (opens in any browser, folded sections opened) or PDF (print dialog). A header lists the study, models, prompts, save time and Lab version. The Results page on screen is left as it was.
 - `tests/v69_test.py`.

@@ -197,13 +197,20 @@ AGGREGATE /OUTFILE=* /BREAK=RunID Product /MeanRank = MEAN(RankPos) /TimesRanked
 MATCH FILES /FILE=* /TABLE='predicted.sav' /BY RunID Product.
 FORMATS MeanRank (F6.2) TimesRankedFirst Rankings (F6.0).
 LIST VARIABLES=RunID Product MeanRank TimesRankedFirst Rankings PredRank.
-RANK VARIABLES=MeanRank Utility (A) BY RunID /RANK INTO rMean rUtil2 /TIES=MEAN /PRINT=NO.
+* The headline check: predicted rank vs actual OPP rank. NegMeanRank = minus the mean OPP rank, so a positive correlation = the prediction matched (as the tool reports it).
+COMPUTE NegMeanRank = -MeanRank.
+RANK VARIABLES=MeanRank (A) BY RunID /RANK INTO ActualRank /TIES=MEAN /PRINT=NO.
+FORMATS ActualRank (F5.1).
+LIST VARIABLES=RunID Product PredRank ActualRank MeanRank TimesRankedFirst Rankings.
+* Spearman's rho = Pearson's correlation of the ranks (ties get the mean rank), so rank both and correlate (works in SPSS and PSPP).
+RANK VARIABLES=Utility NegMeanRank (A) BY RunID /RANK INTO rUtility rNegMeanRank /TIES=MEAN /PRINT=NO.
 SORT CASES BY RunID.
 SPLIT FILE SEPARATE BY RunID.
-CORRELATIONS /VARIABLES=rMean rUtil2.
+CORRELATIONS /VARIABLES=rUtility rNegMeanRank /PRINT=TWOTAIL NOSIG.
+CORRELATIONS /VARIABLES=Utility NegMeanRank /PRINT=TWOTAIL NOSIG.
 SPLIT FILE OFF.
-* A lower mean rank is better, so a strong match shows as a strong NEGATIVE correlation here (the tool reports it with the sign flipped).
-* Compare with RankingTask_MeanRank and RankingTask_RankedFirst in expected/product_predictions.csv.
+* First table (rUtility with rNegMeanRank) = Spearman's rho with its Sig. (2-tailed) = the tool's "predicted rank vs actual OPP rank" and its p. Pearson's r = "predicted utility vs mean OPP rank".
+* Compare with expected/opp_check.csv (SpearmanRho, SpearmanP, PearsonR, PearsonP), and the mean ranks with RankingTask_MeanRank in expected/product_predictions.csv.
 
 * ---------------- STEP 9. Validation check: did each model pick the clearly best product? ----------------.
 GET DATA /TYPE=TXT /FILE='data/validation.csv' /ENCODING='UTF8' /DELIMITERS="," /QUALIFIER='"' /ARRANGEMENT=DELIMITED /FIRSTCASE=2 /VARIABLES=
