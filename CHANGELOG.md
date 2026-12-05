@@ -1,5 +1,8 @@
 # Changelog
 
+## v6.14 — 5 Dec 2026
+- **Misread check:** a storefront card now counts as misread only if the model's read-back differs after quote marks (7” vs 7"), ™/® marks, spaces and case are evened out. Before this, a model echoing curly quotes was logged as a misread. `tests/v614_test.py`.
+
 ## v6.13 — 5 Dec 2026
 - **Storefront statistics use only trials run after the locked prediction.** Shares, ranks, hit rates and the storefront correlation now leave out any trial run before the lock (the position model already did). The results keep a count of the trials left out.
 - **The lock is kept once storefront trials exist**, so later conjoint answers can no longer move the lock past trials that already ran.
