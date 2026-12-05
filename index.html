@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM Conjoint Lab v6.12</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM Conjoint Lab v6.13</title>
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#e3e1dc;--acc:#2f5d50;--acc2:#e7efe9;--warn:#a1462f;--warnbg:#fbeee9;--ok:#2f6d3a;}
 *{box-sizing:border-box}
@@ -58,7 +58,7 @@ canvas.store{max-width:100%;border:1px solid var(--line);border-radius:6px}
 #tip{display:none;position:absolute;z-index:99;max-width:360px;background:#1d1d1f;color:#f2f2f2;padding:10px 12px;border-radius:8px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .navrow{display:flex;justify-content:space-between;margin:6px 0 30px}
 td input{padding:4px 6px}</style></head><body>
-<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.12 (updated 03 Dec 2026 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
+<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.13 (updated 05 Dec 2026 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
 <nav id="tabs">
   <button data-t="study" class="on"><span class="n">1</span>Study</button>
   <button data-t="products"><span class="n">2</span>Products</button>
@@ -905,7 +905,8 @@ function analyseUnit(u) { const out = { label: u.label, model: u.m.label, cond: 
     else out.predRank = E.ranks(out.pred, true); }
   const rk = Object.values(R.ranking || {}).filter(x => x.valid);
   if (rk.length) { out.avgRank = P.map(p => rk.reduce((s, x) => s + (x.ranking.indexOf(p.name) + 1), 0) / rk.length); out.firstCount = P.map(p => rk.filter(x => x.ranking[0] === p.name).length); out.nRank = rk.length; if (out.pred) out.rhoRank = E.spearman(out.pred.map(v => -v), out.avgRank); }
-  const sf = Object.values(R.store || {}).filter(x => x.choice);
+  const sfAll = Object.values(R.store || {}).filter(x => x.choice), lockAt = R.lock?.at, sf = sfAll.filter(x => !lockAt || !x.at || x.at > lockAt);
+  out.nStorePreLock = sfAll.length - sf.length;
   if (sf.length) { out.nStore = sf.length; out.share = P.map(p => sf.filter(x => x.choice === p.name).length / sf.length); out.posShare = Array.from({ length: P.length }, (_, k) => sf.filter(x => x.position === k + 1).length / sf.length);
     const rb = Object.values(R.store).filter(x => x.misreads != null); out.misreadRate = rb.length ? rb.filter(x => x.misreads > 0).length / rb.length : null;
     if (out.pred) { out.rhoStore = E.spearman(out.pred, out.share); const best = P[out.pred.indexOf(Math.max(...out.pred))].name; out.top1 = sf.filter(x => x.choice === best).length / sf.length; out.bestName = best; } }
@@ -953,7 +954,7 @@ function partRows(k) { const U = expUnits(), F = u => S.fits[u.key];
   if (k === 'conjoint') return conjointExportRows();
   if (k === 'conjoint_old') { const f = E.features(S.study.attrs), out = []; U.forEach(u => conjointRows(u).forEach(r => { if (!r.choice) return; const a = E.encodeProduct(r.p1, S.study.attrs), b = E.encodeProduct(r.p2, S.study.attrs); const o = { Run: u.label, Model: u.m.model, Condition: u.c.label, Pair: r.pair, Order: r.order || 'AB', ChoseFirst: r.choice === 'first' ? 1 : 0 }; S.study.attrs.forEach(at => { o[E.safe(at.name) + '_Product1'] = r.p1[at.name]?.display; o[E.safe(at.name) + '_Product2'] = r.p2[at.name]?.display; }); f.forEach((x, j) => o[x.name] = +(a[j] - b[j]).toFixed(6)); out.push(o); })); return out; }
   if (k === 'ranking') return U.flatMap(u => Object.entries(S.results[u.key]?.ranking || {}).map(([id, v]) => ({ Run: u.label, RankingRun: id, ProductOrderShown: v.order || '(fixed P01…)', Valid: v.valid ? 1 : 0, Ranking: v.ranking.join(' | '), Warnings: v.warnings, Reasoning: v.reasoning, Raw: v.raw, Served: v.served })));
-  if (k === 'store') return U.flatMap(u => Object.entries(S.results[u.key]?.store || {}).map(([id, v]) => ({ Run: u.label, Trial: id, PageOrder: v.order, Choice: v.choice ?? '', Position: v.position ?? '', Row: v.row ?? '', Col: v.col ?? '', Misreads: v.misreads ?? '', MisreadDetail: v.misread_detail, CartClickOK: v.cart_ok ?? '', Issues: v.issues ?? '', ReportedArgs: v.args ? JSON.stringify(v.args) : '', Raw: v.raw, ReAskAnswer: v.raw2 ?? '', CutOff: v.cut ? 1 : 0, Served: v.served, Cost: v.cost ?? '', InTokens: v.tin ?? '', OutTokens: v.tout ?? '' })));
+  if (k === 'store') return U.flatMap(u => Object.entries(S.results[u.key]?.store || {}).map(([id, v]) => ({ Run: u.label, Trial: id, PageOrder: v.order, Choice: v.choice ?? '', Position: v.position ?? '', Row: v.row ?? (v.position ? Math.floor((v.position - 1) / (+S.tasks.cols || 5)) + 1 : ''), Col: v.col ?? (v.position ? ((v.position - 1) % (+S.tasks.cols || 5)) + 1 : ''), At: v.at ?? '', LockedAt: S.results[u.key]?.lock?.at ?? '', AfterLock: (() => { const L = S.results[u.key]?.lock?.at; return !L || !v.at ? '' : (v.at > L ? 1 : 0); })(), Misreads: v.misreads ?? '', MisreadDetail: v.misread_detail, CartClickOK: v.cart_ok ?? '', Issues: v.issues ?? '', ReportedArgs: v.args ? JSON.stringify(v.args) : '', Raw: v.raw, ReAskAnswer: v.raw2 ?? '', CutOff: v.cut ? 1 : 0, Served: v.served, Cost: v.cost ?? '', InTokens: v.tin ?? '', OutTokens: v.tout ?? '' })));
   if (k === 'validation') return valRows();
   if (k === 'valsummary') return validationSummaryRows();
   if (k === 'plain') return plainRows();
@@ -1056,11 +1057,12 @@ async function storeTrialV3(u, trial, products, store, ctl, salt) {
 async function sha256(t) { try { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return 'djb2-' + (h >>> 0).toString(16); } }
 async function lockPrediction(u) { const R = resOf(u), rows = conjointRows(u), n = rows.filter(r => r.choice).length;
   if (R.lock && R.lock.n === n) return true;
+  if (R.lock && Object.keys(R.store || {}).length) { log(`${u.label}: storefront trials already exist, so the prediction locked at ${R.lock.at} is kept (v6.13).`); return true; }
   let fit; try { fit = E.analyseConjoint(rows, S.study.attrs); } catch (e) { log(`${u.label}: conjoint fit failed (${e.message})`); return false; }
   const P = S.val.products, util = P.map(p => E.utility(fit, S.study.attrs, productForPrediction(p))), mx = Math.max(...util), ex = util.map(v => Math.exp(v - mx)), sum = ex.reduce((a, b) => a + b, 0), rk = E.ranks(util, true);
   const predicted = P.map((p, i) => ({ product: p.name, utility: util[i], share: ex[i] / sum, rank: rk[i] }));
   const coefs = fit.coefs.map(c => [c.term, c.B]);
-  const payload = JSON.stringify({ model: u.m.model, condition: u.c.label, answers: n, coefs, predicted });
+  const payload = JSON.stringify({ model: u.m.model, condition: u.c.label, answers: n, coefs, predicted, products: P.map(p => ({ name: p.name, shown: Object.fromEntries(showHeaders().filter(h => h !== 'Name').map(h => [h, p.display?.[h] ?? ''])), coded: productForPrediction(p) })) });
   R.lock = { at: new Date().toISOString(), n, hash: await sha256(payload), predicted, coefs, payload }; R.locks = [...(R.locks || []), { at: R.lock.at, n, hash: R.lock.hash }];
   log(`${u.label}: prediction locked from ${n} answers · sha256 ${R.lock.hash}`); save(); return true; }
 
@@ -2769,7 +2771,8 @@ function allDetailsHTML() { const MAX = 200;
 
 // ================= v6.6: brand-name leak check (the model must only see neutral names) =================
 const BRAND_STOP = new Set(['ereader', 'reader', 'black', 'white', 'graphite', 'colour', 'color', 'edition', 'signature', 'gen', 'with', 'and', 'the', 'pro', 'plus', 'lite', 'mini', 'max', 'new', 'model', 'inch', 'inches', 'display', 'screen', 'stormy', 'blue', 'green', 'pink', 'grey', 'gray', 'sand', 'jade', 'raspberry', 'matcha']);
-function brandWords() { const w = new Set(); S.val.products.forEach(p => String(p.display?.['Brand and model'] || '').toLowerCase().split(/[^a-z]+/).forEach(t => { if (t.length >= 4 && !BRAND_STOP.has(t)) w.add(t); })); return [...w]; }
+const BRAND_EXTRA = ['kindle', 'paperwhite', 'colorsoft', 'scribe', 'oasis', 'kobo', 'libra', 'clara', 'sage', 'elipsa', 'nia', 'pocketbook', 'inkpad', 'onyx', 'boox', 'inksense', 'remarkable', 'tolino', 'amazon', 'rakuten', 'nook'];
+function brandWords() { const w = new Set(S.study?.product && /reader/i.test(S.study.product) ? BRAND_EXTRA : []); S.val.products.forEach(p => String(p.display?.['Brand and model'] || '').toLowerCase().split(/[^a-z]+/).forEach(t => { if (t.length >= 4 && !BRAND_STOP.has(t)) w.add(t); })); return [...w]; }
 function brandLeaks() { const W = brandWords(); if (!W.length) return []; const cols = showHeaders().filter(h => h !== 'Name'), out = [];
   S.val.products.forEach(p => { const nm = String(p.name).toLowerCase(); W.forEach(w => { if (nm.includes(w)) out.push({ p: p.name, col: 'Name', word: w, text: p.name }); });
     cols.forEach(c => { const v = String(p.display?.[c] ?? ''), lv = v.toLowerCase(); W.forEach(w => { if (new RegExp('\\b' + w + '\\b').test(lv)) out.push({ p: p.name, col: c, word: w, text: v }); }); }); });

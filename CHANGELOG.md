@@ -1,5 +1,13 @@
 # Changelog
 
+## v6.13 — 5 Dec 2026
+- **Storefront statistics use only trials run after the locked prediction.** Shares, ranks, hit rates and the storefront correlation now leave out any trial run before the lock (the position model already did). The results keep a count of the trials left out.
+- **The lock is kept once storefront trials exist**, so later conjoint answers can no longer move the lock past trials that already ran.
+- **The lock records the exact product text the model saw** (every shown spec cell) and the coded levels, inside the hashed payload.
+- **Storefront export:** new columns At (trial time), LockedAt, AfterLock (1/0), and Row and Col filled from the page position (row-major, 5 columns).
+- **Brand check:** for e-reader studies it now also catches brand and product-line words that are not in the product names (e.g. Paperwhite, Kobo, BOOX, InkSense).
+- `tests/v613_test.py`.
+
 ## v6.12 — 3 Dec 2026
 - Verification pack now holds the full SPSS analysis: `spss/analysis.sps` with its `spss/data/` and `spss/expected/` files (the same as the CSV export's spss folder). Set the CD line to the spss folder and Run All to recompute everything from the raw data, start to finish. `scripts/verify.sps` (checks A, C, D) stays.
 - The Excel export's short "SPSS syntax" sheet now says it needs the Conjoint data sheet open first, and points to the verification pack for the full analysis.
