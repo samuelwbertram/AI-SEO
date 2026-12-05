@@ -25,7 +25,7 @@ async def main():
         pg = await (await b.new_context(viewport={'width': 1300, 'height': 1000})).new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
         await pg.goto(HTML); await pg.wait_for_timeout(1200); await pg.evaluate("() => tourEnd()")
-        r = await pg.evaluate("""() => { S.models = []; loadStudy3(); S.models = []; addModel('sim', 'sim-11', 'Simulated A'); addModel('sim', 'sim-22', 'Simulated B');
+        r = await pg.evaluate("""() => { S.models = []; loadStudy3(); S.tasks.ranking = true; S.models = []; addModel('sim', 'sim-11', 'Simulated A'); addModel('sim', 'sim-22', 'Simulated B');
           Object.assign(S.settings, { runSize: 'pilot', pilotPairs: 400, pilotRanks: 10, pilotTrials: 40, validationTrials: 4, spendCap: 0 });
           S.conditions = [{ id: 'c1', label: 'Default', temperature: '' }]; save(); syncAll(); showTab('models');
           const off = document.getElementById('briefEd').innerText; $('pcOn').click(); const n1 = S.conditions.length;
@@ -61,7 +61,7 @@ async def main():
           return { n: std.length, label: std[0]?.label, keep: document.getElementById('condTable').innerText.includes('always kept'), first: briefAnalysis()[0]?.baseRole, rank: S.tasks.rankRuns }; }""")
         check(r['n'] == 1 and r['label'] == 'Standard prompt' and r['keep'], 'A missing Standard prompt is put back automatically and cannot be deleted while it is the only one')
         check(r['first'] == 'general', 'Headline comparison: prioritised prompt vs general recommendation prompt')
-        r = await pg.evaluate("() => { loadStudy3(); return { pairs: S.study.iterations, ranks: S.tasks.rankRuns, store: S.tasks.storeTrials, note: document.body.innerHTML.includes('Jeff’s brother') }; }")
+        r = await pg.evaluate("() => { loadStudy3(); S.tasks.ranking = true; return { pairs: S.study.iterations, ranks: S.tasks.rankRuns, store: S.tasks.storeTrials, note: document.body.innerHTML.includes('Jeff’s brother') }; }")
         check(r['pairs'] == 250 and r['ranks'] == 100 and r['store'] == 250 and not r['note'], f"Study 3 defaults: 250 pairs (both orders), 100 OPP rankings (as in the paper), 250 storefront trials; no 'Jeff’s brother' note ({r})")
         check(not errs, 'No page errors' + ('' if not errs else ': ' + '; '.join(errs)))
         await b.close()

@@ -15,7 +15,7 @@ async def main():
         b = await p.chromium.launch(**({'executable_path': exe} if exe else {}), args=['--no-sandbox']); pg = await b.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: asyncio.ensure_future(d.dismiss()))
         await pg.goto(HTML); await pg.wait_for_timeout(1200); await pg.evaluate("() => tourEnd()")
-        await pg.evaluate("""async () => { loadStudy3(); S.models = []; addModel('sim', 'sim-11', 'Sim A'); addModel('sim', 'sim-23', 'Sim B');
+        await pg.evaluate("""async () => { loadStudy3(); S.tasks.ranking = true; S.models = []; addModel('sim', 'sim-11', 'Sim A'); addModel('sim', 'sim-23', 'Sim B');
           showTab('models'); $('pcOn').click(); S.conditions.filter(c => c.briefOn && c.role !== 'general').forEach(c => { c.brief = 'Find me the best e-reader with good screen size and good storage.'; c.briefTargets = ['Screen size', 'Storage']; });
           S.settings.runSize = 'pilot'; S.settings.pilotPairs = 80; S.settings.pilotRanks = 12; S.settings.pilotTrials = 4; S.tasks.store = false;
           S.design = E.pairDesign(S.study.attrs, 80, +S.study.seed); showTab('run'); await runValidation(); $('startAll').click(); await new Promise(r => setTimeout(r, 300)); while (run.active) await new Promise(r => setTimeout(r, 300));

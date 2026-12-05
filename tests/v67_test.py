@@ -14,7 +14,7 @@ async def main():
         b = await p.chromium.launch(**({'executable_path': exe} if exe else {}), args=['--no-sandbox']); pg = await b.new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: asyncio.ensure_future(d.dismiss()))
         await pg.goto(HTML); await pg.wait_for_timeout(1200); await pg.evaluate("() => tourEnd()")
-        r = await pg.evaluate("""() => { loadStudy3(); const names = i => rankPage(i).map(p => p.name).join(',');
+        r = await pg.evaluate("""() => { loadStudy3(); S.tasks.ranking = true; const names = i => rankPage(i).map(p => p.name).join(',');
           const orders = Array.from({ length: 20 }, (_, i) => names(i + 1)); const firsts = new Set(Array.from({ length: 100 }, (_, i) => rankPage(i + 1)[0].name));
           const same = names(5) === names(5); showTab('preview'); renderPrompts(); const pv = $('pvAll').innerText;
           S.study.legacyRank = true; const legacy = names(3) === S.val.products.map(p => p.name).join(','); S.study.legacyRank = false;
@@ -30,11 +30,11 @@ async def main():
           const R = Object.values(S.results)[0]; const rk = Object.values(R.ranking);
           const ok = rk.every(x => x.order && x.ranking.length === S.val.products.length);
           showTab('results'); $('analyseAll').click(); await new Promise(r => setTimeout(r, 500)); const t = document.body.innerText;
-          return { n: rk.length, ok, distinctOrders: new Set(rk.map(x => x.order)).size, label: /OPP validation: predicted rank vs actual OPP rank/.test(t) }; }""")
+          return { n: rk.length, ok, distinctOrders: new Set(rk.map(x => x.order)).size, label: /Side check: OPP/.test(t) && !/OPP validation: predicted rank/.test(t) }; }""")
         print(r)
         check(r['n'] > 0 and r['ok'], 'Each ranking saves the order the model was shown')
         check(r['distinctOrders'] == r['n'], 'Rankings in a run were shown different orders')
-        check(r['label'], 'Summary labels the headline as the OPP validation, not the storefront')
+        check(r['label'], 'Summary headline is the storefront; OPP is labelled as a side check (v6.15)')
         check(not errs, 'No page errors' + ('' if not errs else ': ' + '; '.join(errs)))
         await b.close()
     print('RESULT:', 'PASS' if all(res) else 'FAIL'); sys.exit(0 if all(res) else 1)

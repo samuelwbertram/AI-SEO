@@ -1,5 +1,13 @@
 # Changelog
 
+## v6.15 — 5 Dec 2026
+- **The storefront is the main validation.** It is module B on page 3 and the headline in every Results summary ("Did its conjoint predict its choices?" = predicted order vs storefront picks after the locked prediction). The plain-English export leads with it.
+- **The OPP is a side option**, off by default for new studies and the Study 3 preset (tick it on page 3 if wanted; the Study 2 legacy preset keeps it). When it runs, it shows as a folded "Side check: OPP" with its ρ, Pearson r and predicted-vs-actual table.
+- **Brand names option** on page 2: "Show brand names to the model" adds the Brand and model column to every card and ranking and turns off the brand-word check. Off by default (neutral products).
+- **Storefront validation for imported conjoints** (e.g. Studies 1 and 2 from the old tool's CSVs): on page 4, link each imported result to the live model that produced it. The run then sends that model the validation check, the storefront and (if ticked) the OPP, locks the prediction from the imported conjoint answers and asks no new conjoint questions. The lock records both the imported label and the live model.
+- Validation gate uses the linked live model (a simulated live model is not gated).
+- Tests: `tests/v615_test.py`; OPP tests now switch the OPP on; v6.5/v6.7 summary checks updated to the new headline.
+
 ## v6.14 — 5 Dec 2026
 - **Misread check:** a storefront card now counts as misread only if the model's read-back differs after quote marks (7” vs 7"), ™/® marks, spaces and case are evened out. Before this, a model echoing curly quotes was logged as a misread. `tests/v614_test.py`.
 

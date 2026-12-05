@@ -26,7 +26,7 @@ async def main():
         pg = await (await b.new_context()).new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
         await pg.goto(HTML); await pg.wait_for_timeout(1200); await pg.evaluate("() => tourEnd()")
-        setup = await pg.evaluate("""() => { S.models = []; loadStudy3(); S.models = []; addModel('sim', 'sim-11', 'Simulated A');
+        setup = await pg.evaluate("""() => { S.models = []; loadStudy3(); S.tasks.ranking = true; S.models = []; addModel('sim', 'sim-11', 'Simulated A');
           Object.assign(S.settings, { runSize: 'pilot', pilotPairs: 500, pilotRanks: 12, pilotTrials: 60, validationTrials: 4, spendCap: 0 });
           S.conditions = [{ id: 'c1', label: 'Default', temperature: '' }]; save(); syncAll(); showTab('models');
           document.getElementById('pcOn').click(); const n0 = S.conditions.length; document.getElementById('addBriefEx').click();

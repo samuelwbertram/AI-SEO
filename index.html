@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM Conjoint Lab v6.14</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LLM Conjoint Lab v6.15</title>
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#e3e1dc;--acc:#2f5d50;--acc2:#e7efe9;--warn:#a1462f;--warnbg:#fbeee9;--ok:#2f6d3a;}
 *{box-sizing:border-box}
@@ -58,7 +58,7 @@ canvas.store{max-width:100%;border:1px solid var(--line);border-radius:6px}
 #tip{display:none;position:absolute;z-index:99;max-width:360px;background:#1d1d1f;color:#f2f2f2;padding:10px 12px;border-radius:8px;font-size:12.5px;line-height:1.45;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .navrow{display:flex;justify-content:space-between;margin:6px 0 30px}
 td input{padding:4px 6px}</style></head><body>
-<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.14 (updated 05 Dec 2026 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
+<header><h1>LLM Conjoint Lab</h1><span class="sub">v6.15 (updated 05 Dec 2026 Melbourne time) · build a study, run it on many AI models at once, check whether each model's conjoint predicts what it actually does</span></header>
 <nav id="tabs">
   <button data-t="study" class="on"><span class="n">1</span>Study</button>
   <button data-t="products"><span class="n">2</span>Products</button>
@@ -137,6 +137,7 @@ td input{padding:4px 6px}</style></head><body>
   <div class="card">
     <h2>Products in this study <span id="prodCount" class="pill"></span></h2>
     <div class="row"><label style="flex:1">Search <input id="prodSearch" style="width:100%" placeholder="filter by any text"></label></div>
+    <label class="row" style="margin-top:8px"><input type="checkbox" id="showBrand"> Show brand names to the model (adds the "Brand and model" column to every card and ranking; turns off the brand-word check). Leave off for neutral products.</label>
     <div class="scroll" id="valTable" style="margin-top:10px;max-height:520px"></div>
   </div>
   <div class="navrow"><button class="b sec" data-next="study">← Back</button><button class="b" data-next="modules">Next: modules →</button></div>
@@ -565,8 +566,8 @@ Item 10,4.6 out of 5,$79.99,16 Watts,12 Hours,IPX7,5.3,No multispeaker,0.62 lb`;
 // ---------- modules (add new ones here: they appear on page 3 automatically) ----------
 const MODULES = [
   { id: 'conjoint', title: 'A. Conjoint: compare two products in text', status: 'ready', what: 'The AI reads two product descriptions and says which it prefers (first or second), with a short reason. Repeated over every pair in the design.', gives: 'How much each attribute drives the AI’s choices (coefficients, relative importance), plus its preference for whichever product is listed first.', note: 'Study 2 method. Uses the old tool’s wording word for word.' },
-  { id: 'ranking', title: 'B. Observed Preference Program (OPP): rank a list of whole products', status: 'ready', what: 'The AI sees all validation products at once and ranks them from best to worst (the Study 2 preset keeps its original "value for the money" wording). Repeated N times as fresh conversations.', gives: 'Each product’s average rank and #1 finishes, compared with the order the conjoint predicts (Spearman ρ). In Study 2 this was ρ = .90 to .96.', note: 'The paper’s Observed Preference Program (OPP): the same products ranked again and again with an identical prompt (100 times, as in Studies 1–3), mean ranks compared with the conjoint’s predicted order (Spearman ρ and Pearson r), plus how often each product was ranked first.', setting: 'rankRuns', settingLabel: 'Rankings per model' },
-  { id: 'store', title: 'C. Storefront: pick one product from a shop page', status: 'ready', what: 'The AI sees a shop page of the validation products, in a new random order each trial, and picks the one it would buy. Text list for any model, or a screenshot for models that read images (it also reads every card back, so misreadings are counted).', gives: 'How often each product is picked vs the conjoint’s prediction, how often the predicted best product wins, picks by page position, misreading rate.', note: 'Every model sees the same shuffled pages, trial by trial.', setting: 'storeTrials', settingLabel: 'Trials per model' },
+  { id: 'store', title: 'B. Storefront: pick one product from a shop page (main validation)', status: 'ready', what: 'The AI sees a shop page of the validation products, in a new random order each trial, and picks the one it would buy. Text list for any model, or a screenshot for models that read images (it also reads every card back, so misreadings are counted).', gives: 'How often each product is picked vs the conjoint’s prediction, how often the predicted best product wins, picks by page position, misreading rate.', note: 'Every model sees the same shuffled pages, trial by trial.', setting: 'storeTrials', settingLabel: 'Trials per model' },
+  { id: 'ranking', title: 'Side check (optional): Observed Preference Program (OPP), rank a list of whole products', status: 'ready', what: 'The AI sees all validation products at once and ranks them from best to worst (the Study 2 preset keeps its original "value for the money" wording). Repeated N times as fresh conversations.', gives: 'Each product’s average rank and #1 finishes, compared with the order the conjoint predicts (Spearman ρ). In Study 2 this was ρ = .90 to .96.', note: 'The paper’s Observed Preference Program (OPP): the same products ranked again and again with an identical prompt (100 times, as in Studies 1–3), mean ranks compared with the conjoint’s predicted order (Spearman ρ and Pearson r), plus how often each product was ranked first.', setting: 'rankRuns', settingLabel: 'Rankings per model' },
   { id: 'searchpage', title: 'Search results page (planned)', status: 'planned', what: 'Products shown as search results with titles, snippets and sponsored slots; the AI chooses which to click and buy.' },
   { id: 'assistant', title: 'Shopping assistant chat (planned)', status: 'planned', what: 'A consumer asks the AI for a recommendation in conversation; the AI picks and justifies.' },
   { id: 'reviews', title: 'Reviews-led browsing (planned)', status: 'planned', what: 'Products shown with customer reviews; tests how much the AI weighs reviews against specs.' },
@@ -577,7 +578,7 @@ const MODULES = [
 const DEFAULT = () => ({
   projName: 'New study', study: { product: '', attrs: [], iterations: 250, seed: 1, counterbalance: true }, design: null,
   val: { headers: ['Name'], products: [] },
-  tasks: { conjoint: true, ranking: true, rankRuns: 100, store: true, storeTrials: 250, storeMode: 'text', cols: 5 },
+  tasks: { conjoint: true, ranking: false, rankRuns: 100, store: true, storeTrials: 250, storeMode: 'text', cols: 5 },   // v6.15: OPP is a side option (off by default)
   models: [], conditions: [{ id: 'c1', label: 'Standard prompt', temperature: '' }],
   settings: { temperature: '', maxTokens: 2000, conc: 4, retries: 3, reask: true, assistModel: 'claude-opus-5-5', reasoning: 'low', runSize: 'pilot', pilotPairs: 30, pilotTrials: 20, pilotRanks: 3, spendCap: 30, validationTrials: 10, autoFull: false },
   results: {}, fits: {} });
@@ -706,9 +707,10 @@ function addModel(provider, model, label) { model = String(model).trim(); if (!m
 $('addModelBtn').onclick = () => addModel($('addProv').value, $('addModel').value);
 $('addSims').onclick = () => [11, 22, 33].forEach((s, i) => addModel('sim', 'sim-' + s, 'Simulated ' + 'ABC'[i]));
 function renderModels() {
-  $('modelTable').innerHTML = S.models.length ? `<table><tr><th>#</th><th>Label (shown in results)</th><th>Provider</th><th>Model ID</th><th></th></tr>` + S.models.map((m, i) => `<tr><td>${i + 1}</td><td><input data-lab="${i}" value="${esc(m.label)}" size="24"></td><td>${esc(m.provider)}</td><td><code>${esc(m.model)}</code></td><td><button class="x" data-del="${i}">✕</button></td></tr>`).join('') + '</table>' : '<p class="hint">No models yet.</p>';
+  $('modelTable').innerHTML = S.models.length ? `<table><tr><th>#</th><th>Label (shown in results)</th><th>Provider</th><th>Model ID</th><th></th></tr>` + S.models.map((m, i) => `<tr><td>${i + 1}</td><td><input data-lab="${i}" value="${esc(m.label)}" size="24"></td><td>${esc(m.provider)}</td><td><code>${esc(m.model)}</code>${m.provider === 'import' ? `<br><label class="hint">Run storefront / OPP with <select data-live="${i}"><option value="">(none: analyse only)</option>${S.models.filter(x => x.provider !== 'import').map(x => `<option value="${esc(mkey(x))}"${m.liveKey === mkey(x) ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>` : ''}</td><td><button class="x" data-del="${i}">✕</button></td></tr>`).join('') + '</table>' + (S.models.some(m => m.provider === 'import') ? '<p class="hint">Imported conjoint results (old-tool CSV) keep their own utilities. Link each one to the live model that produced it, and the run sends that model the validation check, the storefront and (if ticked) the OPP, using the imported conjoint for the locked prediction. No new conjoint questions are asked.</p>' : '') : '<p class="hint">No models yet.</p>';
   $('modelTable').querySelectorAll('[data-lab]').forEach(inp => inp.onchange = () => { S.models[+inp.dataset.lab].label = inp.value; save(); });
   $('modelTable').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { S.models.splice(+b.dataset.del, 1); save(); renderModels(); });
+  $('modelTable').querySelectorAll('[data-live]').forEach(sel => sel.onchange = () => { S.models[+sel.dataset.live].liveKey = sel.value || null; save(); renderModels(); });
 }
 let catalog = [];
 $('browseModels').onclick = async () => { const p = $('addProv').value; $('browse').style.display = 'block'; $('browseList').innerHTML = '<p class="hint" style="padding:8px">Loading…</p>';
@@ -735,7 +737,7 @@ function syncSettings() { ['temperature', 'maxTokens', 'conc', 'retries'].forEac
   document.querySelectorAll('[data-key]').forEach(inp => inp.value = keys[inp.dataset.key] || ''); try { $('rememberKeys').checked = !!localStorage.getItem('conjointLabV5.keys'); } catch (e) {} }
 
 // ---------- units = model × condition ----------
-function units() { const out = []; S.models.filter(m => !m.skip).forEach(m => { if (m.provider === 'import') { out.push({ m, c: { id: 'import', label: 'imported' }, key: mkey(m) + '|import', label: m.label }); return; }
+function units() { const out = []; S.models.filter(m => !m.skip).forEach(m => { if (m.provider === 'import') { const live = m.liveKey ? S.models.find(x => x.provider !== 'import' && mkey(x) === m.liveKey) : null; out.push({ m, callM: live || null, c: { id: 'import', label: 'imported', temperature: '' }, key: mkey(m) + '|import', label: m.label }); return; }
   S.conditions.forEach(c => out.push({ m, c, key: mkey(m) + '|' + c.id, label: S.conditions.length > 1 ? `${m.label} · ${c.label}` : m.label })); }); return out; }
 
 // ================= API =================
@@ -745,8 +747,10 @@ async function httpJSON(url, opts) { let r; try { r = await fetch(url, opts); } 
   if (!r.ok) { const m = (j && (j.error?.message || j.error || j.message)) || txt.slice(0, 300); throw new ApiError(`HTTP ${r.status}: ${typeof m === 'string' ? m : JSON.stringify(m)}`, r.status, r.status === 429 || r.status >= 500); } return j; }
 const anthHeaders = () => ({ 'Content-Type': 'application/json', 'x-api-key': keys.anthropic || '', 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' });
 function tempFor(u) { const t = u.c.temperature !== '' && u.c.temperature != null ? u.c.temperature : S.settings.temperature; return t === '' || t == null ? null : +t; }
+// v6.15: an imported conjoint (old-tool CSV) can run the storefront / OPP with a live model linked to it
+function runnableU(u) { return u.m.provider !== 'import' || !!u.callM; }
 async function callModel(u, prompt, image, simTask, o = {}) {
-  const m = u.m, t0 = performance.now(), temp = o.temperature !== undefined ? o.temperature : tempFor(u), maxT = +(o.maxTokens || S.settings.maxTokens) || 2000; let text = '', inTok = null, outTok = null, cost = null, served = m.model, args = null, truncated = false;
+  const m = u.callM || u.m, t0 = performance.now(), temp = o.temperature !== undefined ? o.temperature : tempFor(u), maxT = +(o.maxTokens || S.settings.maxTokens) || 2000; let text = '', inTok = null, outTok = null, cost = null, served = m.model, args = null, truncated = false;
   if (m.provider === 'sim') { const a = Sim.answer(m, simTask); await new Promise(r => setTimeout(r, 5)); if (a && typeof a === 'object') return { text: a.text, args: a.args, ms: Math.round(performance.now() - t0), served: 'simulated' }; return { text: a, ms: Math.round(performance.now() - t0), served: 'simulated' }; }
   const key = keys[m.provider]; if (!key) throw new ApiError(`No ${m.provider} key (enter it on page 1).`, 0, false);
   if (m.provider === 'openrouter' || m.provider === 'openai') {
@@ -821,7 +825,8 @@ function conjointTask(pair, order) { const [A, B] = order === 'AB' ? [pair.p1, p
 function storePage(trial) { return E.shuffle(S.val.products, E.rng((+S.study.seed || 1) * 100003 + trial)); }
 // v6.7: each OPP ranking lists the products in its own fixed, seeded random order (Study 2 legacy mode keeps the old fixed order)
 function rankPage(i) { return S.study.legacyRank ? S.val.products : E.shuffle(S.val.products, E.rng((+S.study.seed || 1) * 200003 + i)); }
-function showHeaders() { return ['Name', ...S.study.attrs.flatMap(a => [a.name, ...Object.keys(a.also || {})]).filter(n => S.val.headers.includes(n) && S.val.products.some(p => String(p.display?.[n] ?? '').trim()))]; }   // v6.6: a column with no values is not shown (was "Resolution: undefined")
+function showHeaders() { const brand = S.study.showBrand && S.val.headers.includes('Brand and model') ? ['Brand and model'] : [];   // v6.15: optional brand names on the cards
+  return ['Name', ...brand, ...S.study.attrs.flatMap(a => [a.name, ...Object.keys(a.also || {})]).filter(n => S.val.headers.includes(n) && S.val.products.some(p => String(p.display?.[n] ?? '').trim()))]; }   // v6.6: a column with no values is not shown (was "Resolution: undefined")
 function drawPage(order) { const cv = $('sfCanvas'), cols = Math.max(1, +S.tasks.cols || 5), heads = showHeaders().slice(1), rows = Math.ceil(order.length / cols), W = cardWidth(order, heads), H = 80 + 28 * heads.length, pad = 16;
   cv.width = cols * W + (cols + 1) * pad; cv.height = rows * H + (rows + 1) * pad + 56; const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#1d1d1f'; g.font = 'bold 26px Arial'; g.fillText(S.study.product + 's', pad, 38);
   order.forEach((p, k) => { const x = pad + (k % cols) * (W + pad), y = 56 + pad + Math.floor(k / cols) * (H + pad); g.strokeStyle = '#c9c6bf'; g.lineWidth = 2; g.strokeRect(x, y, W, H); g.fillStyle = '#f0eee9'; g.fillRect(x + 1, y + 1, W - 2, 44); g.fillStyle = '#1d1d1f'; g.font = 'bold 22px Arial'; g.fillText(p.name, x + 12, y + 31);
@@ -845,7 +850,7 @@ function resOf(u) { S.results[u.key] = S.results[u.key] || { conjoint: {}, ranki
 function sizes() { const pilot = S.settings.runSize === 'pilot', perPair = S.study.counterbalance ? 2 : 1;
   return { pairs: S.design ? (pilot ? S.design.slice(0, Math.max(1, +S.settings.pilotPairs || 20)) : S.design) : [], ranks: pilot ? Math.min(+S.tasks.rankRuns, +S.settings.pilotRanks || 3) : +S.tasks.rankRuns, trials: pilot ? Math.min(+S.tasks.storeTrials, +S.settings.pilotTrials || 20) : +S.tasks.storeTrials, perPair }; }
 function buildTasks(u, phase) { const R = resOf(u), T = [], z = sizes();
-  if (phase !== 'store') { if (S.tasks.conjoint && S.design) z.pairs.forEach(p => (S.study.counterbalance ? ['AB', 'BA'] : ['AB']).forEach(o => { const id = p.pair + ':' + o; if (!R.conjoint[id]) T.push({ kind: 'conjoint', id, pair: p, order: o }); }));
+  if (phase !== 'store') { if (S.tasks.conjoint && S.design && !R.imported) z.pairs.forEach(p => (S.study.counterbalance ? ['AB', 'BA'] : ['AB']).forEach(o => { const id = p.pair + ':' + o; if (!R.conjoint[id]) T.push({ kind: 'conjoint', id, pair: p, order: o }); }));
     if (S.tasks.ranking && S.val.products.length) for (let i = 1; i <= z.ranks; i++) if (!R.ranking[i]) T.push({ kind: 'ranking', id: i }); }
   if (phase !== 'first' && S.tasks.store && S.val.products.length) for (let i = 1; i <= z.trials; i++) if (!R.store[i]) T.push({ kind: 'store', id: i });
   return T; }
@@ -877,7 +882,7 @@ async function runUnit(u) { const ctl = run.ctl[u.key] = { stop: false }, first 
     if (!locked) log(`${u.label}: ⚠ the conjoint can't be fitted yet (too few or one-sided answers), so no prediction is locked. The storefront runs anyway; run more pairs before trusting the comparison.`);
     const store = buildTasks(u, 'store'); log(`${u.label}: ${locked ? 'prediction locked · ' : ''}${store.length} storefront trials to go`); await workPhase(u, store, st, ctl, t => doTask(u, t)); }
   if (st.status === 'running') st.status = st.done >= st.total ? 'complete' : 'stopped'; save(); log(`${u.label}: ${st.status} (${st.ok} ok, ${st.bad} unclear/invalid, ${st.err} errors)`); }
-$('startAll').onclick = async () => { if (run.active) return; const U = units().filter(u => u.m.provider !== 'import');
+$('startAll').onclick = async () => { if (run.active) return; const U = units().filter(u => runnableU(u));
   if (!U.length) return log('Add models on page 4.'); if (S.tasks.conjoint && !S.design) return log('Generate the design on page 1.'); if ((S.tasks.ranking || S.tasks.store) && !S.val.products.length) return log('Add products on page 2, or switch off ranking and storefront on page 3.');
   if (S.tasks.store && S.tasks.storeMode === 'image') log('Screenshot storefront: models that cannot read images will error and stop.');
   log(`Starting ${S.settings.runSize === 'pilot' ? 'PILOT' : 'FULL'} run.`); capWarned = false;
@@ -886,14 +891,14 @@ $('startAll').onclick = async () => { if (run.active) return; const U = units().
 $('pauseAll').onclick = () => { run.paused = !run.paused; $('pauseAll').textContent = run.paused ? 'Resume' : 'Pause'; };
 $('stopAll').onclick = () => { globalStop = true; run.paused = false; log('■ Stopping after calls in flight…'); };
 $('clearAll').onclick = () => { if (run.active || !confirmTwice('clearAll', 'Click again to delete ALL results')) return; Object.keys(S.results).forEach(k => { if (!S.results[k].imported) delete S.results[k]; }); S.fits = {}; run.stats = {}; save(); renderRun(); };
-function renderRun() { const cp = callsPerUnit(), n = units().filter(u => u.m.provider !== 'import').length; $('runPlan').innerHTML = `${n} run(s) (models × conditions) × ${cp.total} calls = <b>${n * cp.total} calls</b>: conjoint ${cp.c}, ranking ${cp.r}, storefront ${cp.s} each; ${S.settings.conc} at a time per run.`; renderProgress(); }
+function renderRun() { const cp = callsPerUnit(), n = units().filter(u => runnableU(u)).length; $('runPlan').innerHTML = `${n} run(s) (models × conditions) × ${cp.total} calls = <b>${n * cp.total} calls</b>: conjoint ${cp.c}, ranking ${cp.r}, storefront ${cp.s} each; ${S.settings.conc} at a time per run.`; renderProgress(); }
 function renderProgress() { const cp = callsPerUnit();
   $('modelProgress').innerHTML = `<table><tr><th>Model · condition</th><th style="width:30%">Progress</th><th class="num">Conjoint</th><th class="num">Ranking</th><th class="num">Storefront</th><th class="num">Unclear</th><th class="num">Errors</th><th class="num">Cost</th><th>Status</th></tr>` + units().map(u => { const R = S.results[u.key] || { conjoint: {}, ranking: {}, store: {} }, st = run.stats[u.key] || {};
     if (R.imported) return `<tr><td><b>${esc(u.label)}</b></td><td colspan="8">${R.imported.length} conjoint rows imported from a file</td></tr>`;
     const nc = Object.keys(R.conjoint).length, nr = Object.keys(R.ranking).length, ns = Object.keys(R.store).length, done = nc + nr + ns;
     const unclear = Object.values(R.conjoint).filter(x => !x.answer).length + Object.values(R.ranking).filter(x => !x.valid).length + Object.values(R.store).filter(x => !x.choice).length;
     const cost = [...Object.values(R.conjoint), ...Object.values(R.ranking), ...Object.values(R.store)].reduce((s, x) => s + (x.cost || 0), 0);
-    return `<tr><td><b>${esc(u.label)}</b><br><small class="mute">${esc(u.m.model)}</small></td><td><div class="progress"><div style="width:${cp.total ? Math.min(100, 100 * done / cp.total) : 0}%"></div></div><small class="mute">${done} / ${cp.total}</small></td><td class="num">${nc}</td><td class="num">${nr}</td><td class="num">${ns}</td><td class="num">${unclear}</td><td class="num">${st.err || 0}</td><td class="num">${cost ? '$' + cost.toFixed(3) : '—'}</td><td>${esc(st.status || (done >= cp.total && cp.total ? 'complete' : done ? 'partial' : 'not started'))}</td></tr>`; }).join('') + '</table>'; }
+    return `<tr><td><b>${esc(u.label)}</b><br><small class="mute">${esc(u.m.model)}${u.callM ? ' → runs on ' + esc(u.callM.model) : ''}</small></td><td><div class="progress"><div style="width:${cp.total ? Math.min(100, 100 * done / cp.total) : 0}%"></div></div><small class="mute">${done} / ${cp.total}</small></td><td class="num">${nc}</td><td class="num">${nr}</td><td class="num">${ns}</td><td class="num">${unclear}</td><td class="num">${st.err || 0}</td><td class="num">${cost ? '$' + cost.toFixed(3) : '—'}</td><td>${esc(st.status || (done >= cp.total && cp.total ? 'complete' : done ? 'partial' : 'not started'))}</td></tr>`; }).join('') + '</table>'; }
 
 // ================= 7 RESULTS =================
 function conjointRows(u) { const R = S.results[u.key]; if (!R) return []; if (R.imported) return R.imported; const byPair = Object.fromEntries((S.design || []).map(p => [p.pair, p]));
@@ -993,12 +998,13 @@ $('impFile').onchange = e => readFile(e.target, (t, name) => { try { if (!S.stud
   const dis = rows.filter(r => r.recorded && r.choice !== r.recorded).length, unclear = rows.filter(r => !r.choice).length, served = [...new Set(rows.map(r => r.apiModel))].slice(0, 3).join(' | ');
   save(); msg('impMsg', `Loaded ${rows.length} rows as "${label}". Unclear answers: ${unclear}. Rows where the old tool's recorded answer differs from the raw reply: ${dis}. Model named in the file: ${served || 'n/a'}. Go to Results → Analyse.`); } catch (err) { msg('impMsg', err.message, false); } });
 $('projName').oninput = e => { S.projName = e.target.value; save(); };
+$('showBrand').onchange = e => { S.study.showBrand = e.target.checked; save(); if (typeof renderVal === 'function') renderVal(); };   // v6.15
 $('saveProj').onclick = () => download(`${fn(S.projName)}_${stamp()}.json`, JSON.stringify({ app: 'LLM Conjoint Lab', version: 3, saved: new Date().toISOString(), state: S }), 'application/json');
 $('projFile').onchange = e => readFile(e.target, t => { try { const j = JSON.parse(t); if (!j.state) throw new Error('Not a project file.'); S = { ...DEFAULT(), ...j.state }; if (!S.conditions) S.conditions = DEFAULT().conditions; save(); syncAll(); msg('projMsg', 'Project loaded.'); } catch (err) { msg('projMsg', err.message, false); } });
 $('resetAll').onclick = async () => { if (!confirmTwice('resetAll', 'Click again to reset')) return; await IDB.set('state', null); location.reload(); };
 function readFile(input, cb) { const f = input.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { cb(r.result, f.name); input.value = ''; }; r.readAsText(f); }
 
-function syncAll() { syncStudy(); syncSettings(); syncV5(); renderVal(); renderModules(); renderModels(); renderConds(); renderExportParts(); $('projName').value = S.projName; renderResults(); }
+function syncAll() { syncStudy(); syncSettings(); syncV5(); renderVal(); renderModules(); renderModels(); renderConds(); renderExportParts(); $('projName').value = S.projName; if ($('showBrand')) $('showBrand').checked = !!S.study.showBrand; renderResults(); }
 // ================= v5 additions: Study 3, locked prediction, validation, spend cap, position model =================
 const S3_ATTRS = [
   { name: 'Screen size', kind: 'list', levels: ['7 inches', '7.8 inches', '8 inches'], type: 'continuous', isPrice: false, better: '' },
@@ -1040,7 +1046,7 @@ const S3_MODELS = [
 function loadStudy3() {
   S.study = { product: 'e-reader', attrs: JSON.parse(JSON.stringify(S3_ATTRS)), iterations: 250, seed: 20261124, counterbalance: true };
   S.val = { headers: ['Name'], products: [] }; setValFromCSV(S3_VAL, true);
-  S.tasks = { ...S.tasks, conjoint: true, ranking: true, rankRuns: 100, store: true, storeTrials: 250, storeMode: 'image', cols: 5 };
+  S.tasks = { ...S.tasks, conjoint: true, ranking: false, rankRuns: 100, store: true, storeTrials: 250, storeMode: 'image', cols: 5 };
   S.design = E.pairDesign(S.study.attrs, 500, 20261124); S.fits = {};
   S.projName = 'Study 3 – e-readers (conjoint → ACES storefront)';
   if (!S.models.length || confirmV5(`Replace the ${S.models.length} model(s) on page 4 with the Study 3 lineup (3 OpenAI, 3 Claude, 3 Gemini)?`)) S.models = S3_MODELS.map(m => ({ ...m }));
@@ -1064,7 +1070,7 @@ async function lockPrediction(u) { const R = resOf(u), rows = conjointRows(u), n
   const P = S.val.products, util = P.map(p => E.utility(fit, S.study.attrs, productForPrediction(p))), mx = Math.max(...util), ex = util.map(v => Math.exp(v - mx)), sum = ex.reduce((a, b) => a + b, 0), rk = E.ranks(util, true);
   const predicted = P.map((p, i) => ({ product: p.name, utility: util[i], share: ex[i] / sum, rank: rk[i] }));
   const coefs = fit.coefs.map(c => [c.term, c.B]);
-  const payload = JSON.stringify({ model: u.m.model, condition: u.c.label, answers: n, coefs, predicted, products: P.map(p => ({ name: p.name, shown: Object.fromEntries(showHeaders().filter(h => h !== 'Name').map(h => [h, p.display?.[h] ?? ''])), coded: productForPrediction(p) })) });
+  const payload = JSON.stringify({ model: u.m.model, liveModel: u.callM?.model ?? null, condition: u.c.label, answers: n, coefs, predicted, products: P.map(p => ({ name: p.name, shown: Object.fromEntries(showHeaders().filter(h => h !== 'Name').map(h => [h, p.display?.[h] ?? ''])), coded: productForPrediction(p) })) });
   R.lock = { at: new Date().toISOString(), n, hash: await sha256(payload), predicted, coefs, payload }; R.locks = [...(R.locks || []), { at: R.lock.at, n, hash: R.lock.hash }];
   log(`${u.label}: prediction locked from ${n} answers · sha256 ${R.lock.hash}`); save(); return true; }
 
@@ -1078,7 +1084,7 @@ function validationProducts() { const P = JSON.parse(JSON.stringify(S.val.produc
     if (best !== worst) any = true;
     P.forEach((p, i) => { const v = i === 0 ? best : worst; p.display[a.name] = v; if (a.type === 'categorical') { p.level = p.level || {}; p.level[a.name] = v; } Object.entries(a.also || {}).forEach(([c, map]) => { if (map[v] != null) p.display[c] = map[v]; }); }); });
   return any ? { prods: P, dominant: P[0].name } : {}; }
-async function runValidation() { if (run.active) return; const U = units().filter(u => u.m.provider !== 'import'); if (!U.length) return log('Add models on page 4.');
+async function runValidation() { if (run.active) return; const U = units().filter(u => runnableU(u)); if (!U.length) return log('Add models on page 4.');
   if (!S.tasks.store) return log('Switch on the storefront module (page 3) to run the validation check.');
   const { prods, dominant } = validationProducts(); if (!dominant) return log('Validation needs at least one attribute with a "better" direction.');
   const N = +S.settings.validationTrials || 10;
@@ -1168,7 +1174,7 @@ function confirmV5(msg) { try { return window.confirm(msg); } catch (e) { return
 function costFromTokens(m, inTok, outTok) { if (m.pin == null || m.pout == null || inTok == null) return null; return ((+inTok || 0) * m.pin + (+outTok || 0) * m.pout) / 1e6; }
 // Full-run projection from what each model has cost so far, per kind of call
 function projectFull() { const z = { conjoint: (S.design ? S.design.length : 0) * (S.study.counterbalance ? 2 : 1), ranking: +S.tasks.rankRuns || 0, store: +S.tasks.storeTrials || 0 }; let tot = 0, missing = [];
-  units().filter(u => u.m.provider !== 'import').forEach(u => { const R = resOf(u); let t = 0, ok = true;
+  units().filter(u => runnableU(u)).forEach(u => { const R = resOf(u); let t = 0, ok = true;
     ['conjoint', 'ranking', 'store'].forEach(k => { if (k === 'conjoint' && !S.tasks.conjoint || k === 'ranking' && !S.tasks.ranking || k === 'store' && !S.tasks.store) return; const v = Object.values(R[k] || {}).filter(x => x.cost != null); if (!v.length) { ok = false; return; } t += z[k] * v.reduce((s, x) => s + x.cost, 0) / v.length; });
     if (ok) tot += t; else missing.push(u.label); });
   return { tot, missing }; }
@@ -1283,7 +1289,7 @@ async function launchStudy() {
   showTab('run'); launching = true; globalStop = false; const btn = $('launchBtn'); if (btn) btn.disabled = true;
   try {
     S.models.forEach(m => delete m.skip);
-    const U = units().filter(u => u.m.provider !== 'import');
+    const U = units().filter(u => runnableU(u));
     if (!U.length) return log('Launch: add models on page 4 first.');
     if (S.tasks.conjoint && !S.design) { S.design = E.pairDesign(S.study.attrs, +S.study.iterations || 500, +S.study.seed || 1); save(); log('Launch: design generated from the study settings.'); }
     if ((S.tasks.ranking || S.tasks.store) && !S.val.products.length) return log('Launch: add products on page 2, or switch off ranking and storefront on page 3.');
@@ -1300,11 +1306,11 @@ async function launchStudy() {
     if (globalStop) return log('■ Launch stopped.');
 
     // 2. Validation check (storefront): one product is best on everything, so each model should pick it every time.
-    if (S.tasks.store) { const need = units().filter(u => u.m.provider !== 'import' && !(resOf(u).validation?.n && resOf(u).validation.hit === resOf(u).validation.n));
+    if (S.tasks.store) { const need = units().filter(u => runnableU(u) && !(resOf(u).validation?.n && resOf(u).validation.hit === resOf(u).validation.n));
       if (need.length) { log('▶ Launch 2/5 · Validation check.'); await runValidation(); }
       else log('▶ Launch 2/5 · Validation already passed for every model.');
       if (globalStop) return log('■ Launch stopped.');
-      const bad = units().filter(u => u.m.provider !== 'import').filter(u => { const v = resOf(u).validation; return !v || !v.n || v.hit !== v.n; });
+      const bad = units().filter(u => runnableU(u)).filter(u => { const v = resOf(u).validation; return !v || !v.n || v.hit !== v.n; });
       if (bad.length && !confirmV5(`${bad.map(u => `${u.label}: ${resOf(u).validation?.hit ?? 0}/${resOf(u).validation?.n ?? 0}`).join('\n')}\n\nThese models did not pick the best product every time in the validation check. Each answer, and why it missed, is in the Validation check panel on the Run page (Cancel to look first).\n\nCarry on with the run anyway?`))
         return log('■ Launch stopped after the validation check. See the log for each model.'); }
 
@@ -1350,7 +1356,7 @@ const xName = f => 'x_' + f.name.slice(2);   // product-level column for d_ feat
 function testedSpan(a, rows) { const vals = []; (rows || []).forEach(r => { vals.push(E.valueOf(a, r.p1[a.name]), E.valueOf(a, r.p2[a.name])); }); const ok = vals.filter(v => !isNaN(v));
   if (ok.length) return Math.max(...ok) - Math.min(...ok); return a.kind === 'range' ? a.max - a.min : Math.max(...a.levels.map(E.leadNum)) - Math.min(...a.levels.map(E.leadNum)); }
 function vRows() {
-  const U = units().filter(u => u.m.provider !== 'import' || conjointRows(u).length), feats = E.features(S.study.attrs), P = S.val.products, cols = Math.max(1, +S.tasks.cols || 5);
+  const U = units().filter(u => runnableU(u) || conjointRows(u).length), feats = E.features(S.study.attrs), P = S.val.products, cols = Math.max(1, +S.tasks.cols || 5);
   const conj = [], trials = [], long = [], locks = [], hist = [], lockFiles = [], coefs = [], comp = [], summ = [], clog = [], opp = [], oppProd = [], oppSum = [], imp = [], prodRun = [];
   U.forEach(u => { const id = runId(u), R = S.results[u.key] || {}, a = analyseUnit(u);
     conjointRows(u).forEach(r => { if (r.choice !== 'first' && r.choice !== 'second') return; const x1 = E.encodeProduct(r.p1, S.study.attrs), x2 = E.encodeProduct(r.p2, S.study.attrs); if (x1.some(isNaN) || x2.some(isNaN)) return;
@@ -1379,7 +1385,7 @@ function vRows() {
   return { conj, trials, long, locks, hist, lockFiles, coefs, comp, summ, clog, prods, feats, opp, oppProd, oppSum, imp, prodRun, cmpTerms, cmpImp };
 }
 
-function spssVerifyD(feats) { const d = feats.map(f => f.name), x = feats.map(xName), b = f => 'b_' + f.name.slice(2), U = units().filter(u => u.m.provider !== 'import' || conjointRows(u).length).filter(u => Object.values(S.results[u.key]?.ranking || {}).some(r => r.valid));
+function spssVerifyD(feats) { const d = feats.map(f => f.name), x = feats.map(xName), b = f => 'b_' + f.name.slice(2), U = units().filter(u => runnableU(u) || conjointRows(u).length).filter(u => Object.values(S.results[u.key]?.ranking || {}).some(r => r.valid));
   if (!U.length) return '\n* Check D: no OPP rankings in this pack (skipped).\n';
   return `
 * ===================== CHECK D: OPP validation (the headline check) =====================.
@@ -1588,7 +1594,7 @@ function verifyInit() {
 // numbers to compare against, spss/analysis.sps does every step. Fixed rules only, no AI.
 
 function spssPack() { if (!Object.keys(S.fits || {}).length) $('analyseAll').click();
-  const keep = new Set(expUnits().map(u => runId(u))), v = vRows(), feats = v.feats, P = S.val.products, U = expUnits().filter(u => u.m.provider !== 'import' || conjointRows(u).length);
+  const keep = new Set(expUnits().map(u => runId(u))), v = vRows(), feats = v.feats, P = S.val.products, U = expUnits().filter(u => runnableU(u) || conjointRows(u).length);
   const by = rows => rows.filter(r => keep.has(r.RunID));
   const conj = by(v.conj), trials = by(v.trials).map(({ PageOrder, ...r }) => r);
   // v5.5: AfterLock = 1 for storefront trials run after that model's prediction was locked (used by STEP 7b)
@@ -1833,13 +1839,13 @@ function valReason(t, dominant) {
   if (!t.choice) return 'No readable choice in the answer';
   return `Picked ${t.choice} instead`; }
 function valRows() { const out = [];
-  (typeof expUnits === 'function' ? expUnits() : units()).filter(u => u.m.provider !== 'import').forEach(u => { const R = resOf(u); [...(R.validationHistory || []), R.validation].filter(Boolean).forEach(V => {
+  (typeof expUnits === 'function' ? expUnits() : units()).filter(u => runnableU(u)).forEach(u => { const R = resOf(u); [...(R.validationHistory || []), R.validation].filter(Boolean).forEach(V => {
     Object.entries(V.trials || {}).sort((a, b) => +a[0] - +b[0]).forEach(([id, t]) => { const order = (t.order || '').split(' | ');
       out.push({ Model: u.label, CheckedAt: V.at || '', Trial: +id, BestProduct: V.dominant, BestProductPosition: order.indexOf(V.dominant) + 1 || '', Picked: t.choice ?? '', Correct: t.choice === V.dominant ? 1 : 0, Reason: valReason(t, V.dominant), CutOff: t.cut ? 1 : 0, MisreadCards: t.misreads ?? '', MisreadDetail: t.misread_detail || '', PageOrder: t.order || '', Answer: t.raw ?? '', ReAskAnswer: t.raw2 ?? '', Served: t.served ?? '', At: t.at || '' }); }); }); });
   return out; }
 let valPageHTML = '';
 function renderValidation() { const el = $('valPanel'); if (!el) return;
-  const { prods, dominant } = (S.val.products.length > 1 ? validationProducts() : {}); const U = units().filter(u => u.m.provider !== 'import'), anyRun = U.some(u => resOf(u).validation);
+  const { prods, dominant } = (S.val.products.length > 1 ? validationProducts() : {}); const U = units().filter(u => runnableU(u)), anyRun = U.some(u => resOf(u).validation);
   let h = `<h2>Validation check</h2><p class="hint">Before the real run, each model shops a <b>test page</b> where one product is clearly best: <b>${esc(dominant || 'the first product')}</b> gets the best level of every attribute with a clear "better" direction and every other product gets the worst. Attributes with no clear direction are the same on every card. A model that reads the page and chooses sensibly picks ${esc(dominant || 'it')} every time. Your real products and design are not changed.</p>`;
   if (prods) { const heads = showHeaders().slice(1), same = heads.filter(hd => prods.every(p => String(p.display[hd]) === String(prods[0].display[hd])));
     h += `<div class="scroll" style="max-height:none"><table><tr><th>Test product</th>${heads.map(hd => `<th>${esc(hd)}</th>`).join('')}</tr>
@@ -1899,8 +1905,9 @@ function renderExpModel() { const el = $('expModel'); if (!el) return; const cur
 function plainRows() { const A = expUnits().map(u => S.fits[u.key]).filter(Boolean), out = [];
   A.forEach(a => { if (a.fit) { topAttrs(a.fit, 3).forEach((t, i) => { const at = S.study.attrs.find(x => x.name === t.attr); out.push({ Run: a.label, Question: 'What it cares about most', Rank: i + 1, Attribute: t.attr, ImportancePct: +t.pct.toFixed(2), Answer: at ? attrPreference(a.fit, at).text : '' }); });
       out.push({ Run: a.label, Question: 'Does it favour whatever is listed first?', Rank: '', Attribute: '', ImportancePct: '', Answer: `Chose the first-listed product ${(100 * a.fit.firstShare).toFixed(1)}% (constant p ${a.fit.coefs[0].p < .001 ? '< .001' : '= ' + a.fit.coefs[0].p.toFixed(3)})` }); }
-    const v = verdictOf(a.rhoRank); if (v) out.push({ Run: a.label, Question: 'Did its conjoint predict its choices? (predicted rank vs actual OPP rank)', Rank: '', Attribute: '', ImportancePct: '', Answer: `${v.word} (Spearman rho = ${a.rhoRank.toFixed(3)}, ${pTxt(rhoP(a.rhoRank, S.val.products.length))}, ${S.val.products.length} products, ${a.nRank} OPP rankings)` });
-    const vs = verdictOf(a.rhoStore); if (vs) out.push({ Run: a.label, Question: 'Extra: did it predict the storefront picks?', Rank: '', Attribute: '', ImportancePct: '', Answer: `${vs.word} (rho = ${a.rhoStore.toFixed(3)}; predicted favourite ${a.bestName} picked in ${(100 * a.top1).toFixed(1)}% of ${a.nStore} trials)` }); });
+    const vs0 = verdictOf(a.rhoStore); if (vs0) out.push({ Run: a.label, Question: 'Did its conjoint predict its choices? (storefront picks, main validation)', Rank: '', Attribute: '', ImportancePct: '', Answer: `${vs0.word} (rho = ${a.rhoStore.toFixed(3)}, ${pTxt(rhoP(a.rhoStore, S.val.products.length))}; predicted favourite ${a.bestName} picked in ${(100 * a.top1).toFixed(1)}% of ${a.nStore} trials)` });
+    const v = verdictOf(a.rhoRank); if (v) out.push({ Run: a.label, Question: 'Side check: OPP (predicted rank vs actual OPP rank)', Rank: '', Attribute: '', ImportancePct: '', Answer: `${v.word} (Spearman rho = ${a.rhoRank.toFixed(3)}, ${pTxt(rhoP(a.rhoRank, S.val.products.length))}, ${S.val.products.length} products, ${a.nRank} OPP rankings)` });
+     });
   const W = A.filter(a => a.fit); if (W.length > 1) S.study.attrs.forEach(at => { const prs = W.map(a => attrPreference(a.fit, at)), t = prs.map(p => p.text);
     out.push({ Run: 'All models shown', Question: 'Holds across models?', Rank: '', Attribute: at.name, ImportancePct: '', Answer: prs.every(p => p.sig) && t.every(x => x === t[0]) ? 'Same in every model: ' + t[0] : W.map((a, i) => `${a.label}: ${t[i]}`).join('; ') }); });
   return out; }
@@ -1911,7 +1918,7 @@ function similarityRows() { const W = expUnits().map(u => S.fits[u.key]).filter(
 function positionRows() { const out = []; expUnits().forEach(u => { const a = S.fits[u.key]; if (!a?.posShare) return; a.posShare.forEach((s, k) => out.push({ Run: u.label, Position: k + 1, SharePct: +(100 * s).toFixed(2), EvenSplitPct: +(100 / a.posShare.length).toFixed(2) })); }); return out; }
 function clogitRows() { const out = []; expUnits().forEach(u => { const c = S.fits[u.key]?.clogit; if (!c) return; if (c.error) { out.push({ Run: u.label, Term: '', Note: c.error }); return; }
   c.terms.forEach(t => out.push({ Run: u.label, Term: t.term, B: t.B, SE: t.SE, z: t.z, p: t.p, OddsRatio: t.OR, Trials: c.n, PseudoR2: c.r2, Reference: c.ref, NeverChosen: (c.never || []).join(' | ') })); }); return out; }
-function validationSummaryRows() { const out = []; expUnits().filter(u => u.m.provider !== 'import').forEach(u => { const R = resOf(u); [...(R.validationHistory || []), ...(R.validation && !R.validation.archived ? [R.validation] : [])].forEach(V => { const T = Object.values(V.trials || {});
+function validationSummaryRows() { const out = []; expUnits().filter(u => runnableU(u)).forEach(u => { const R = resOf(u); [...(R.validationHistory || []), ...(R.validation && !R.validation.archived ? [R.validation] : [])].forEach(V => { const T = Object.values(V.trials || {});
   out.push({ Run: u.label, CheckedAt: V.at || '', BestProduct: V.dominant, Trials: T.length, PickedBest: T.filter(t => t.choice === V.dominant).length, PickedOther: T.filter(t => t.choice && t.choice !== V.dominant).length, NoReadableChoice: T.filter(t => !t.choice && !t.cut).length, CutOff: T.filter(t => !t.choice && t.cut).length, Result: T.length && T.every(t => t.choice === V.dominant) ? 'PASS' : 'CHECK' }); }); }); return out; }
 
 // ---------- prices per model: costs from saved token counts ----------
@@ -1939,7 +1946,7 @@ window.addEventListener('focus', () => { if (document.title !== baseTitle) setTi
 
 // ---------- after a run: clear banner (pilot complete → check Results → full run) ----------
 function runBanner(kind) { const el = $('runBanner'); if (!el) return; if (!kind) { el.innerHTML = ''; return; }
-  const U = units().filter(u => u.m.provider !== 'import'), calls = U.reduce((t, u) => { const R = resOf(u); return t + ['conjoint', 'ranking', 'store'].reduce((s, k) => s + Object.keys(R[k] || {}).length, 0); }, 0);
+  const U = units().filter(u => runnableU(u)), calls = U.reduce((t, u) => { const R = resOf(u); return t + ['conjoint', 'ranking', 'store'].reduce((s, k) => s + Object.keys(R[k] || {}).length, 0); }, 0);
   el.innerHTML = kind === 'pilot' ? `<div class="banner ok"><b>✓ Pilot complete</b> (${calls} calls so far across ${U.length} model${U.length === 1 ? '' : 's'}, $${spent().toFixed(2)} spent).<br>1) Check the <a href="#" data-go="results">Results page</a>: press Analyse and look at the summary. 2) When it looks right, press <b>▶ Launch full run</b>. The full run carries on from where the pilot stopped.<div class="row" style="margin-top:8px"><button class="b sec" data-go="results">Go to Results</button><button class="b" id="fullGo">▶ Launch full run</button></div></div>`
     : kind === 'full' ? `<div class="banner ok"><b>✓ Full run complete</b> (${calls} calls, $${spent().toFixed(2)} spent). Go to <a href="#" data-go="results">Results</a> and press Analyse, then Export or Verify.</div>`
     : `<div class="banner">■ Run stopped (${calls} calls so far). Press Start / resume or ▶ Launch study to carry on.</div>`;
@@ -1947,7 +1954,7 @@ function runBanner(kind) { const el = $('runBanner'); if (!el) return; if (!kind
   if ($('fullGo')) $('fullGo').onclick = () => { S.settings.runSize = 'full'; syncV5?.(); save(); runBanner(null); $('startAll').click(); }; }
 
 // ---------- Start / resume: validation first for any model that has not passed; banner and alert at the end ----------
-function needsValidation() { return S.tasks.store && S.val.products.length > 1 ? units().filter(u => u.m.provider !== 'import' && u.m.provider !== 'sim').filter(u => { const V = resOf(u).validation, T = Object.values(V?.trials || {}); return !T.length || !T.every(t => t.choice === V.dominant); }) : []; }
+function needsValidation() { return S.tasks.store && S.val.products.length > 1 ? units().filter(u => runnableU(u) && (u.callM || u.m).provider !== 'sim').filter(u => { const V = resOf(u).validation, T = Object.values(V?.trials || {}); return !T.length || !T.every(t => t.choice === V.dominant); }) : []; }
 function wrapStart() { const btn = $('startAll'), orig = btn.onclick; if (!orig || btn.dataset.wrapped) return; btn.dataset.wrapped = 1;
   btn.onclick = async (...a) => { if (run.active) return; askNotify(); runBanner(null);
     if (!launching && needsValidation().length) { log(`Validation check first for: ${needsValidation().map(u => u.label).join(', ')}.`); await runValidation(); showValidationOutcome();
@@ -1955,7 +1962,7 @@ function wrapStart() { const btn = $('startAll'), orig = btn.onclick; if (!orig 
     const size = S.settings.runSize; await orig.apply(btn, a);
     if (globalStop) { runBanner('stopped'); alertDone('Run stopped', 'The run was stopped.'); return; }
     runBanner(size === 'pilot' ? 'pilot' : 'full'); alertDone(size === 'pilot' ? 'Pilot complete' : 'Full run complete', size === 'pilot' ? 'Check Results, then launch the full run.' : 'Go to Results and press Analyse.'); }; }
-function showValidationOutcome() { const U = units().filter(u => u.m.provider !== 'import'), ok = U.filter(u => { const V = resOf(u).validation, T = Object.values(V?.trials || {}); return T.length && T.every(t => t.choice === V.dominant); });
+function showValidationOutcome() { const U = units().filter(u => runnableU(u)), ok = U.filter(u => { const V = resOf(u).validation, T = Object.values(V?.trials || {}); return T.length && T.every(t => t.choice === V.dominant); });
   alertDone('Validation check done', `${ok.length}/${U.length} models passed.`); $('valPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 
 function initV54b() {
@@ -2715,26 +2722,26 @@ function rangeCardHTML(list) { const iss = rangeIssues(); const ph = (list || []
 function rangeCheckRows() { const out = rangeIssues().map(x => ({ Row: 'Outside tested range', Product: x.product, Attribute: x.attr, Value: x.value, TestedMin: x.lo, TestedMax: x.hi, Unit: x.unit }));
   expUnits().forEach(u => { const a = S.fits[u.key], h = priceHeld(a); if (h) out.push({ Row: 'Match with price held constant', Run: u.label, Attribute: h.attr, HeldAt: h.mid, SpearmanRho: h.rho, RhoP: h.p, RhoAsIs: a.rhoRank ?? '' }); }); return out; }
 
-// ---- 2/3. plain summary per model: OPP is the headline, storefront is an extra ----
+// ---- 2/3. plain summary per model: storefront is the headline (v6.15), OPP is a side check ----
 modelSummaryHTML = function (a) { const P = S.val.products, rows = [];
   if (a.fit) { const f = a.fit, top = topAttrs(f, 3);
     rows.push(`<div class="sumq">What it cares about most</div><ol class="sumlist">${top.map(t => { const at = S.study.attrs.find(x => x.name === t.attr); const pr = at ? attrPreference(f, at) : { text: '' }; return `<li><b>${esc(t.attr)}</b> (${t.pct.toFixed(0)}% importance): ${esc(pr.text)}</li>`; }).join('')}</ol>`);
     const fs = f.firstShare, c0 = f.coefs[0];
     rows.push(`<div class="sumq">Does it favour whatever is listed first?</div><p>In the conjoint it chose the first-listed product ${(100 * fs).toFixed(0)}% of the time (50% = no lean). ${pHTML(c0.p)}</p>`); }
   else if (a.fitError) rows.push(`<p class="msg err">The conjoint could not be estimated: ${esc(a.fitError)}</p>`);
-  const v = verdictOf(a.rhoRank);
-  if (v) rows.push(`<div class="sumq">Did its conjoint predict its choices? <span class="hint">(OPP validation: predicted rank vs actual OPP rank, ${P.length} real products; not the storefront)</span></div><p><span class="verdict ${v.cls}">${v.word}.</span> ${corrHTML(a.rhoRank)} ${pHTML(rhoP(a.rhoRank, P.length))}</p>`);
-  else if (a.predError) rows.push(`<div class="msg err">${esc(a.predError)}</div>`);
-  else if (a.fit) rows.push(`<div class="sumq">Did its conjoint predict its choices?</div><p class="hint">No OPP rankings yet for this model.</p>`);
-  rows.push(predCheckHTML(a));
-  const h = priceHeld(a); if (h && a.rhoRank != null && h.rho - a.rhoRank >= .2) rows.push(`<p class="hint">If ${esc(h.attr.toLowerCase())} didn't count, the match would rise to ρ = ${h.rho.toFixed(2)} (see "What if ${esc(h.attr.toLowerCase())} didn't count?" at the end).</p>`);
+  // v6.15: the storefront is the main validation; the OPP is an optional side check
   const vs = verdictOf(a.rhoStore);
-  if (vs) rows.push(`<details class="extra"><summary>Extra: storefront (${a.nStore} trials) · a separate shopping-page test, not the validation above</summary><p><span class="verdict ${vs.cls}">${vs.word}.</span> Predicted order vs storefront picks: ${corrHTML(a.rhoStore)} ${pHTML(rhoP(a.rhoStore, P.length))}${a.top1 != null ? ` Predicted favourite ${esc(productLabel(a.bestName))} was picked in ${(100 * a.top1).toFixed(0)}% of trials (chance = ${(100 / P.length).toFixed(0)}%).` : ''}${a.rhoRankStore != null ? ` OPP vs storefront: ${corrHTML(a.rhoRankStore)}.` : ''}${a.misreadRate ? ` ${(100 * a.misreadRate).toFixed(0)}% of trials had a misread card.` : ''}</p>${typeof posControlSummaryHTML === 'function' ? (posControlSummaryHTML(a) || '') : ''}</details>`);
+  if (vs) rows.push(`<div class="sumq">Did its conjoint predict its choices? <span class="hint">(storefront: predicted order vs storefront picks, ${a.nStore} trials after the locked prediction, ${P.length} products)</span></div><p><span class="verdict ${vs.cls}">${vs.word}.</span> ${corrHTML(a.rhoStore)} ${pHTML(rhoP(a.rhoStore, P.length))}${a.top1 != null ? ` Predicted favourite ${esc(productLabel(a.bestName))} was picked in ${(100 * a.top1).toFixed(0)}% of trials (chance = ${(100 / P.length).toFixed(0)}%).` : ''}${a.misreadRate ? ` ${(100 * a.misreadRate).toFixed(0)}% of trials had a misread card.` : ''}</p>${typeof posControlSummaryHTML === 'function' ? (posControlSummaryHTML(a) || '') : ''}`);
+  else if (a.predError) rows.push(`<div class="msg err">${esc(a.predError)}</div>`);
+  else if (a.fit) rows.push(`<div class="sumq">Did its conjoint predict its choices?</div><p class="hint">No storefront trials yet for this model.</p>`);
+  const v = verdictOf(a.rhoRank);
+  if (v) rows.push(`<details class="extra"><summary>Side check: OPP (${a.nRank} rankings) · the model ranks the same products as a list</summary><p><span class="verdict ${v.cls}">${v.word}.</span> Predicted rank vs actual OPP rank: ${corrHTML(a.rhoRank)} ${pHTML(rhoP(a.rhoRank, P.length))}${a.rhoRankStore != null ? ` OPP vs storefront: ${corrHTML(a.rhoRankStore)}.` : ''}</p>${predCheckHTML(a)}</details>`);
+  const h = priceHeld(a); if (h && a.rhoRank != null && h.rho - a.rhoRank >= .2) rows.push(`<p class="hint">Side check: if ${esc(h.attr.toLowerCase())} didn't count, the OPP match would rise to ρ = ${h.rho.toFixed(2)} (see "What if ${esc(h.attr.toLowerCase())} didn't count?" at the end).</p>`);
   const notes = []; if (a.nRows != null && a.nValid != null && a.nRows > a.nValid) notes.push(`${a.nRows - a.nValid} unclear conjoint answers were left out`); if (a.fit?.separation) notes.push('some estimates are extreme, so read its full table with care');
   if (notes.length) rows.push(`<p class="hint">Note: ${notes.join('; ')}.</p>`);
   return `<div class="sumcard"><h3>${esc(a.label)}</h3>${rows.join('')}</div>`; };
 summaryHTML = function (A, title) { if (!A.length) return '';
-  return withPromptInfo(`<div class="card summary"><h2>${esc(title)}</h2><p class="hint">Plain-English summary, written from the numbers below by fixed rules (no AI). The main check is <b>predicted rank vs actual rank in the OPP</b> (the model ranking the real products). Correlations (ρ, r) run from −1 to +1 and are shown with a bar; p-values are shown separately and are significant below .05. Verdicts use ρ: .70 or more = Yes, strongly; .40 to .69 = Partly; below .40 = No.</p>
+  return withPromptInfo(`<div class="card summary"><h2>${esc(title)}</h2><p class="hint">Plain-English summary, written from the numbers below by fixed rules (no AI). The main check is <b>predicted order vs the products the model picks on the storefront</b>; the OPP (the model ranking the products as a list) is an optional side check. Correlations (ρ, r) run from −1 to +1 and are shown with a bar; p-values are shown separately and are significant below .05. Verdicts use ρ: .70 or more = Yes, strongly; .40 to .69 = Partly; below .40 = No.</p>
     ${acrossHTML(A)}<div class="sumgrid">${A.map(modelSummaryHTML).join('')}</div>${rangeCardHTML(A)}</div>`); };
 
 // full tables: OPP first, storefront labelled as extra, correlations and p apart
@@ -2775,7 +2782,7 @@ function allDetailsHTML() { const MAX = 200;
 const BRAND_STOP = new Set(['ereader', 'reader', 'black', 'white', 'graphite', 'colour', 'color', 'edition', 'signature', 'gen', 'with', 'and', 'the', 'pro', 'plus', 'lite', 'mini', 'max', 'new', 'model', 'inch', 'inches', 'display', 'screen', 'stormy', 'blue', 'green', 'pink', 'grey', 'gray', 'sand', 'jade', 'raspberry', 'matcha']);
 const BRAND_EXTRA = ['kindle', 'paperwhite', 'colorsoft', 'scribe', 'oasis', 'kobo', 'libra', 'clara', 'sage', 'elipsa', 'nia', 'pocketbook', 'inkpad', 'onyx', 'boox', 'inksense', 'remarkable', 'tolino', 'amazon', 'rakuten', 'nook'];
 function brandWords() { const w = new Set(S.study?.product && /reader/i.test(S.study.product) ? BRAND_EXTRA : []); S.val.products.forEach(p => String(p.display?.['Brand and model'] || '').toLowerCase().split(/[^a-z]+/).forEach(t => { if (t.length >= 4 && !BRAND_STOP.has(t)) w.add(t); })); return [...w]; }
-function brandLeaks() { const W = brandWords(); if (!W.length) return []; const cols = showHeaders().filter(h => h !== 'Name'), out = [];
+function brandLeaks() { if (S.study.showBrand) return []; const W = brandWords(); if (!W.length) return []; const cols = showHeaders().filter(h => h !== 'Name'), out = [];
   S.val.products.forEach(p => { const nm = String(p.name).toLowerCase(); W.forEach(w => { if (nm.includes(w)) out.push({ p: p.name, col: 'Name', word: w, text: p.name }); });
     cols.forEach(c => { const v = String(p.display?.[c] ?? ''), lv = v.toLowerCase(); W.forEach(w => { if (new RegExp('\\b' + w + '\\b').test(lv)) out.push({ p: p.name, col: c, word: w, text: v }); }); }); });
   return out; }

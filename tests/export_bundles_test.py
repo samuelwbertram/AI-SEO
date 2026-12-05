@@ -29,7 +29,7 @@ async def main():
         pg = await (await b.new_context(accept_downloads=True)).new_page(); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e))); pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
         await pg.goto(HTML); await pg.wait_for_timeout(1200); await pg.evaluate("() => tourEnd()")
-        await pg.evaluate("""() => { S.models = []; loadStudy3(); S.models = []; addModel('sim', 'sim-11', 'Simulated A');
+        await pg.evaluate("""() => { S.models = []; loadStudy3(); S.tasks.ranking = true; S.models = []; addModel('sim', 'sim-11', 'Simulated A');
           Object.assign(S.settings, { runSize: 'pilot', pilotPairs: 300, pilotRanks: 8, pilotTrials: 40, validationTrials: 4, spendCap: 0 });
           S.conditions = [{ id: 'c1', label: 'Default', temperature: '' }]; save(); syncAll(); showTab('models'); document.getElementById('pcOn').click(); document.getElementById('addBriefEx').click();
           S.conditions = [S.conditions[0], S.conditions.find(c => c.label === 'Prioritised: storage and battery')]; save(); renderConds(); showTab('data'); }""")
